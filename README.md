@@ -11,7 +11,7 @@ Pemantau keamanan untuk Linux, Windows, dan macOS, ditulis dengan Rust.
 [![Lisensi](https://img.shields.io/badge/lisensi-Apache--2.0-blue)](LICENSE)
 ![Status](https://img.shields.io/badge/status-pratinjau-orange)
 
-[Pasang](#pasang-dari-sumber) · [Pemakaian](#pemakaian) · [Hub](docs/hub.md) · [Konsep](docs/konsep.md)
+[Pasang](#pasang-dari-sumber) · [Pemakaian](#pemakaian) · [VPS](#banyak-vps) · [OWASP](#scan-web-owasp) · [OSV](#kerentanan-osv) · [Hub](docs/hub.md) · [Konsep](docs/konsep.md)
 
 <img src="docs/images/desktop.png" alt="Moonronda Desktop: halaman Ringkasan dengan data contoh" width="900">
 
@@ -26,6 +26,41 @@ Data tetap di perangkat atau Hub milik sendiri, tanpa telemetri. Moonronda **buk
 | **Daemon `rondad`** | Meronda di latar, mencatat ke riwayat berantai hash |
 | **Hub** | Dashboard banyak perangkat yang Anda host sendiri |
 | **`ronda mcp`** | Agen AI membaca temuan, hanya baca |
+| **[Banyak VPS](#banyak-vps)** | Pasang agen di beberapa server lewat SSH, pantau dari satu Hub |
+| **[Scan web](#scan-web-owasp)** | Pemeriksaan pasif bergaya OWASP untuk domain atau IP Anda |
+| **[Kerentanan](#kerentanan-osv)** | Paket Linux dicocokkan dengan OSV.dev; dependensi proyek dengan OSV-Scanner |
+
+## Banyak VPS
+
+Jalankan di mesin Hub, dengan paket rilis Linux yang sesuai arsitektur VPS:
+
+```sh
+sh scripts/add-vps.sh <paket-linux.tar.gz> <direktori-data-hub> root@vps1 root@vps2
+```
+
+Tiap VPS dipasang lewat SSH Anda sendiri dan didaftarkan ke Hub. Kunci SSH dan sandi tidak disimpan. Agen hanya
+membuka koneksi keluar, dan Hub tidak bisa mengirim perintah ke server. SSH, panel, dan database bisa dibatasi hanya
+lewat WireGuard. Skrip ini belum diuji di VPS sungguhan. Panduan: [docs/hub.md](docs/hub.md).
+
+## Scan web (OWASP)
+
+```sh
+ronda web contoh.com 203.0.113.10:8080
+```
+
+Memeriksa HTTPS, HSTS, CSP dan header lain, cookie, CORS, versi server, daftar direktori, serta berkas terbuka
+(`.env`, `.git`, `server-status`, `phpinfo`). Tersedia juga di aplikasi desktop, menu **Scan web**.
+
+Ini sebagian kecil OWASP Top 10, **bukan uji penetrasi**: injeksi, autentikasi, dan logika aplikasi tidak diuji.
+Pakai hanya untuk situs milik sendiri atau yang Anda berwenang memeriksanya.
+
+## Kerentanan (OSV)
+
+- **Paket Linux:** Hub mencocokkan paket dengan [OSV.dev](https://osv.dev) memakai advisory distro, dan menandai CVE
+  di katalog CISA KEV. Didukung: Ubuntu, Debian, Rocky Linux, AlmaLinux. Matikan dengan `ronda-hub serve --no-vuln`.
+- **Dependensi proyek:** [OSV-Scanner](https://github.com/google/osv-scanner) lewat `ronda tools`, mati secara bawaan
+  dan hanya dijalankan jika checksum binernya cocok.
+- Nama dan versi paket atau dependensi dikirim ke OSV.dev. Windows dan macOS belum dicek kerentanannya.
 
 ## Aplikasi desktop
 
@@ -54,7 +89,7 @@ npm run tauri build    # installer untuk OS yang sedang dipakai
 - Log keamanan (journald, Event Log, Unified Log) dan deteksi gagal login berulang
 - Daemon `rondad` (systemd, Windows Service, launchd), penyimpanan SQLite berantai hash, CLI `ronda`
 - Moonronda Hub yang di-host sendiri: agen keluar-saja dengan mTLS dan dashboard web untuk banyak perangkat
-- Cek kerentanan paket Linux (OSV.dev dengan advisory distro, penanda CISA KEV)
+- Cek kerentanan paket Linux (OSV.dev), scan web OWASP pasif, dan pemasangan banyak VPS (lihat di atas)
 - `scripts/wg-protect.sh`: SSH, panel, dan database server hanya lewat WireGuard (lihat docs/hub.md)
 - Adapter Lynis dan OSV-Scanner (mati secara bawaan)
 
