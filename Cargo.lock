@@ -992,6 +992,7 @@ dependencies = [
  "ronda-core",
  "serde",
  "serde_json",
+ "ureq",
 ]
 
 [[package]]

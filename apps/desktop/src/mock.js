@@ -21,6 +21,10 @@ export default {
     { category: 'port', name: 'tcp 0.0.0.0:445', version: '' },
     { category: 'mcp', name: 'budi: moonronda (.claude.json)', version: 'ronda' },
   ],
+  web_scan: [
+    finding('web:csp:contoh.com', '[A05] Content-Security-Policy dipasang — contoh.com', 'medium', 'fail'),
+    finding('web:https:contoh.com', '[A02] Lalu lintas dipaksa ke HTTPS — contoh.com', 'high', 'pass'),
+  ],
   ai_has_key: false,
   ai_models: ['contoh-model'],
   ai_preview: 'Sistem: windows\nPemeriksaan: Tamper Protection aktif (defender-tamper)\nStatus: Fail\nBukti: contoh',

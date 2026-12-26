@@ -10,6 +10,7 @@ const pages = [
   ['integritas', 'Integritas', 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5'],
   ['inventaris', 'Inventaris', 'M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10'],
   ['event', 'Riwayat', 'M3 12h4l3-8 4 16 3-8h4'],
+  ['web', 'Scan web', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'],
   ['asisten', 'Asisten AI', 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z'],
   ['notifikasi', 'Notifikasi', 'M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0'],
 ]
@@ -131,6 +132,26 @@ const tone = (f) => (f.status === 'fail' ? f.severity : f.status)
 const statusText = (f) =>
   ({ fail: `Gagal · ${label[f.severity]}`, pass: 'Lulus', unknown: 'Tidak diketahui', skipped: 'Dilewati' })[f.status]
 const time = (ts) => new Date(ts * 1000).toLocaleTimeString('id-ID')
+
+const target = ref('')
+const authorized = ref(false)
+const web = ref(null)
+const webBusy = ref(false)
+const webError = ref('')
+async function scanWeb() {
+  if (!authorized.value || !target.value.trim() || webBusy.value) return
+  webBusy.value = true
+  webError.value = ''
+  web.value = null
+  try {
+    const found = (await call('web_scan', { target: target.value.trim() })) ?? []
+    web.value = found.sort((a, b) => order[a.status] - order[b.status] || rank[b.severity] - rank[a.severity])
+  } catch (e) {
+    webError.value = String(e)
+  } finally {
+    webBusy.value = false
+  }
+}
 
 const keyInput = ref('')
 const hasKey = ref(false)
@@ -365,6 +386,31 @@ async function copy(f) {
         <summary>{{ category }} <em>{{ items.length }}</em></summary>
         <table><tbody><tr v-for="(i, n) in items" :key="n"><td>{{ i.name }}</td><td class="dim">{{ i.version }}</td></tr></tbody></table>
       </details>
+    </section>
+
+    <section v-if="page === 'web'">
+      <header><h1>Scan web</h1></header>
+      <p class="dim">Pemeriksaan pasif berdasarkan OWASP Top 10: HTTPS, header keamanan, cookie, CORS, dan berkas yang terbuka. Ini bukan uji penetrasi.</p>
+      <form class="tile form" @submit.prevent="scanWeb">
+        <label for="sasaran">Domain atau IP</label>
+        <div class="actions">
+          <input id="sasaran" v-model="target" placeholder="contoh.com atau 203.0.113.10:8080" spellcheck="false" />
+          <button class="solid" :disabled="!authorized || !target.trim() || webBusy">{{ webBusy ? 'Memindai…' : 'Pindai' }}</button>
+        </div>
+        <label class="actions check"><input v-model="authorized" type="checkbox" />Situs ini milik saya atau saya berwenang memeriksanya</label>
+      </form>
+      <p v-if="webError" class="bad">{{ webError }}</p>
+      <template v-if="web">
+        <h2>{{ web.filter((f) => f.status === 'fail').length }} temuan, {{ web.filter((f) => f.status === 'pass').length }} lulus</h2>
+        <div v-for="f in web" :key="f.id" class="tile result">
+          <i :class="tone(f)"></i>
+          <div>
+            <b>{{ f.title }}</b>
+            <p v-if="f.status === 'fail'" class="dim">{{ f.risk }} {{ f.evidence }}</p>
+          </div>
+          <em>{{ f.status === 'fail' ? label[f.severity] : 'lulus' }}</em>
+        </div>
+      </template>
     </section>
 
     <section v-if="page === 'asisten'">

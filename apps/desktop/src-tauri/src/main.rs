@@ -99,6 +99,12 @@ async fn ai_models(base: String) -> Result<Vec<String>, String> {
     blocking(move || ai::models(&base)).await
 }
 
+/// Hanya permintaan GET ringan ke alamat yang diketik pengguna.
+#[tauri::command]
+async fn web_scan(target: String) -> Result<Vec<Finding>, String> {
+    blocking(move || ronda_checks::webscan::scan(&target)).await
+}
+
 fn finding(id: &str) -> Result<ronda_core::Finding, String> {
     ronda_checks::find(id)
         .map(ronda_checks::run_check)
@@ -130,7 +136,8 @@ fn main() {
             ai_delete_key,
             ai_models,
             ai_preview,
-            ai_explain
+            ai_explain,
+            web_scan
         ])
         .run(tauri::generate_context!())
         .expect("gagal menjalankan Moonronda");

@@ -79,6 +79,7 @@ ronda logs --hours 24
 ronda events                  # riwayat; ronda verify memeriksa rantai hash
 ronda daemon findings         # hasil dari rondad (ping, events, inventory, rescan)
 ronda agent join <berkas>     # hubungkan ke Hub (lihat docs/hub.md)
+ronda web contoh.com          # periksa situs sendiri (header, HTTPS, berkas terbuka; OWASP)
 ronda tools                   # jalankan alat tambahan yang diaktifkan
 ```
 
