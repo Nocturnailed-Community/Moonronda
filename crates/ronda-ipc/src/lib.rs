@@ -57,7 +57,7 @@ where
         }
         let response = match serde_json::from_str(&line) {
             Ok(r) => handler(r),
-            Err(_) => Response::Error("permintaan tidak dikenal".into()),
+            Err(_) => Response::Error("unknown request".into()),
         };
         if let Ok(mut out) = serde_json::to_vec(&response) {
             out.push(b'\n');
@@ -74,7 +74,7 @@ pub(crate) type Handler = std::sync::Arc<dyn Fn(&mut dyn ReadWrite) + Send + Syn
 
 pub fn call(request: &Request) -> Result<Response> {
     let mut stream =
-        sys::connect().context("tidak bisa menghubungi rondad (jalan? punya hak akses?)")?;
+        sys::connect().context("cannot reach rondad (is it running? do you have access?)")?;
     let mut out = serde_json::to_vec(request)?;
     out.push(b'\n');
     stream.write_all(&out)?;

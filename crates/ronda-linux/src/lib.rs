@@ -183,11 +183,7 @@ pub fn classify(ident: &str, msg: &str) -> Option<(&'static str, String, Option<
     }
     if ident == "sudo" {
         if msg.contains("authentication failure") || msg.contains("incorrect password") {
-            return Some((
-                "login_failed",
-                "sudo: kata sandi salah".into(),
-                Some("T1110"),
-            ));
+            return Some(("login_failed", "sudo: wrong password".into(), Some("T1110")));
         }
         return Some(("sudo", sudo_message(msg)?, Some("T1548.003")));
     }

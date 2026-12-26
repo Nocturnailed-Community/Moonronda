@@ -130,7 +130,7 @@ impl Scanner {
 
 impl Collector for Scanner {
     fn name(&self) -> &'static str {
-        "pemeriksaan"
+        "check"
     }
 
     fn run(self: Box<Self>, tx: Sender<Event>) -> Result<()> {
@@ -150,7 +150,7 @@ struct Watch {
 
 impl Collector for Watch {
     fn name(&self) -> &'static str {
-        "integritas"
+        "integrity"
     }
 
     fn run(self: Box<Self>, tx: Sender<Event>) -> Result<()> {
@@ -189,7 +189,7 @@ impl Collector for Watch {
                             tx.send(Event::new(
                                 "error",
                                 self.name(),
-                                format!("tidak bisa memantau {}: {e}", d.display()),
+                                format!("cannot watch {}: {e}", d.display()),
                                 None,
                             ))?;
                         }
@@ -225,7 +225,7 @@ struct Tools {
 
 impl Collector for Tools {
     fn name(&self) -> &'static str {
-        "alat"
+        "tools"
     }
 
     fn run(self: Box<Self>, tx: Sender<Event>) -> Result<()> {
@@ -324,7 +324,7 @@ impl Alerter {
 
 impl Collector for Alerter {
     fn name(&self) -> &'static str {
-        "notifikasi"
+        "notifications"
     }
 
     fn run(self: Box<Self>, _tx: Sender<Event>) -> Result<()> {
@@ -387,7 +387,7 @@ pub fn run() -> Result<()> {
                 interval: Duration::ZERO,
             };
             if let Err(e) = scanner.scan() {
-                eprintln!("pemeriksaan ulang gagal: {e:#}");
+                eprintln!("rescan failed: {e:#}");
             }
             // Gabungkan permintaan yang menumpuk.
             while rescan.try_recv().is_ok() {}
@@ -395,10 +395,10 @@ pub fn run() -> Result<()> {
     });
 
     let shared = Arc::new(Mutex::new((Store::open(&dir)?, rescan_tx)));
-    eprintln!("rondad mendengarkan di {}", ronda_ipc::endpoint());
+    eprintln!("rondad listening on {}", ronda_ipc::endpoint());
     ronda_ipc::serve(move |request| {
         let Ok(guard) = shared.lock() else {
-            return Response::Error("penyimpanan rusak".into());
+            return Response::Error("storage is corrupted".into());
         };
         let (store, rescan) = &*guard;
         let result = (|| -> Result<Response> {

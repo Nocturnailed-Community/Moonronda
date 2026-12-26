@@ -88,11 +88,7 @@ pub fn classify(process: &str, msg: &str) -> Option<(&'static str, String, Optio
     }
     if process == "sudo" {
         if msg.contains("incorrect password") {
-            return Some((
-                "login_failed",
-                "sudo: kata sandi salah".into(),
-                Some("T1110"),
-            ));
+            return Some(("login_failed", "sudo: wrong password".into(), Some("T1110")));
         }
         let user = msg.split(" : ").next()?.trim();
         let cmd = msg.split("COMMAND=").nth(1)?.split_whitespace().next()?;

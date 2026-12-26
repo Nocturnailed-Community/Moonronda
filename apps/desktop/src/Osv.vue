@@ -30,35 +30,35 @@ function read() {
 
 <template>
   <section>
-    <h1>Kerentanan proyek</h1>
+    <h1>Project vulnerabilities</h1>
     <div class="tile form">
-      <label for="folder">Folder proyek</label>
+      <label for="folder">Project folder</label>
       <form class="actions" @submit.prevent="read">
-        <input id="folder" v-model="dir" placeholder="C:\proyek\aplikasi atau /srv/aplikasi" @input="project = report = null" />
-        <button :disabled="!!busy || !dir.trim()">Baca dependensi</button>
+        <input id="folder" v-model="dir" placeholder="C:\projects\app or /srv/app" @input="project = report = null" />
+        <button :disabled="!!busy || !dir.trim()">Read dependencies</button>
       </form>
-      <p class="dim">Membaca Cargo.lock, package-lock.json, dan requirements.txt. Belum ada yang dikirim.</p>
+      <p class="dim">Reads Cargo.lock, package-lock.json, and requirements.txt. Nothing is sent yet.</p>
     </div>
     <p v-if="error" class="bad">{{ error }}</p>
 
     <div v-if="project" class="tile">
-      <label>Ditemukan</label>
-      <p>{{ project.packages }} paket dari {{ project.files.length }} berkas{{ project.truncated ? ' (dipotong)' : '' }}</p>
+      <label>Found</label>
+      <p>{{ project.packages }} packages from {{ project.files.length }} files{{ project.truncated ? ' (truncated)' : '' }}</p>
       <p class="dim">{{ project.files.join(', ') }}</p>
       <div v-if="project.packages">
         <button class="solid" :disabled="!!busy" @click="run('deps_check')">
-          {{ busy === 'deps_check' ? 'Memeriksa…' : 'Kirim nama dan versi ke OSV.dev' }}
+          {{ busy === 'deps_check' ? 'Checking…' : 'Send names and versions to OSV.dev' }}
         </button>
       </div>
     </div>
 
     <template v-if="report">
-      <h2>{{ report.vulnerable.length }} paket rentan dari {{ report.checked }}</h2>
-      <div v-if="!report.vulnerable.length" class="tile calm"><p>OSV.dev tidak mencatat kerentanan untuk versi ini.</p></div>
+      <h2>{{ report.vulnerable.length }} vulnerable packages out of {{ report.checked }}</h2>
+      <div v-if="!report.vulnerable.length" class="tile calm"><p>OSV.dev lists no vulnerabilities for these versions.</p></div>
       <details v-for="v in report.vulnerable" :key="v.ecosystem + v.name + v.version" class="tile group">
         <summary><i class="high"></i>{{ v.name }} {{ v.version }} · {{ v.ecosystem }}<em>{{ v.ids.length }}</em></summary>
         <table>
-          <tr v-for="id in v.ids" :key="id"><td>{{ id }}</td><td>{{ report.summaries[id] ?? 'Lihat osv.dev' }}</td></tr>
+          <tr v-for="id in v.ids" :key="id"><td>{{ id }}</td><td>{{ report.summaries[id] ?? 'See osv.dev' }}</td></tr>
         </table>
       </details>
     </template>

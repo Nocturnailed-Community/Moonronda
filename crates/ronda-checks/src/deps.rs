@@ -136,7 +136,7 @@ fn find(dir: &Path, depth: u8, out: &mut Vec<PathBuf>) {
 fn read(dir: &str) -> Result<(Vec<String>, Vec<Package>), String> {
     let root = Path::new(dir.trim());
     if !root.is_absolute() || !root.is_dir() {
-        return Err("Isi dengan alamat lengkap sebuah folder proyek.".into());
+        return Err("Enter the full path of a project folder.".into());
     }
     let mut paths = Vec::new();
     find(root, 4, &mut paths);
@@ -184,7 +184,7 @@ pub fn check(dir: &str) -> Result<Report, String> {
         .timeout_global(Some(Duration::from_secs(30)))
         .build()
         .into();
-    let fail = |e: ureq::Error| format!("OSV.dev tidak bisa dihubungi: {e}");
+    let fail = |e: ureq::Error| format!("could not reach OSV.dev: {e}");
     let mut vulnerable = Vec::new();
     for chunk in packages.chunks(1000) {
         let queries: Vec<_> = chunk
@@ -200,9 +200,9 @@ pub fn check(dir: &str) -> Result<Report, String> {
             .map_err(fail)?;
         let results = reply["results"]
             .as_array()
-            .ok_or("jawaban OSV tidak dikenal")?;
+            .ok_or("unrecognized OSV response")?;
         if results.len() != chunk.len() {
-            return Err("jawaban OSV tidak lengkap".into());
+            return Err("incomplete OSV response".into());
         }
         for (p, result) in chunk.iter().zip(results) {
             let ids: Vec<String> = result["vulns"]

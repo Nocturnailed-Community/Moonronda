@@ -7,7 +7,7 @@ fn main() -> anyhow::Result<()> {
             println!("rondad {}", env!("CARGO_PKG_VERSION"));
             Ok(())
         }
-        Some(a) => anyhow::bail!("argumen tidak dikenal: {a}"),
+        Some(a) => anyhow::bail!("unknown argument: {a}"),
     }
 }
 

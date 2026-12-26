@@ -101,18 +101,14 @@ pub fn parse_events(out: &str) -> Vec<Event> {
             let (kind, msg, attack) = match id {
                 "4625" => (
                     "login_failed",
-                    format!("Gagal login {user} dari {ip}"),
+                    format!("Failed login {user} from {ip}"),
                     "T1110",
                 ),
                 "4624" if logon == "10" => {
-                    ("login", format!("Login RDP {user} dari {ip}"), "T1021.001")
+                    ("login", format!("RDP login {user} from {ip}"), "T1021.001")
                 }
-                "4720" => ("account", format!("Akun baru {user}"), "T1136.001"),
-                "4732" => (
-                    "account",
-                    format!("Anggota ditambahkan ke grup {user}"),
-                    "T1098",
-                ),
+                "4720" => ("account", format!("New account {user}"), "T1136.001"),
+                "4732" => ("account", format!("Member added to group {user}"), "T1098"),
                 _ => return None,
             };
             let mut e = Event::new(kind, "eventlog", msg, Some(attack));
@@ -142,7 +138,7 @@ mod tests {
     fn parses_events_and_entries() {
         let e = parse_events("100\t4625\tbudi\t10.0.0.5\t3\r\n100\t4624\tSYSTEM\t-\t5\r\n");
         assert_eq!(e.len(), 1);
-        assert_eq!(e[0].message, "Gagal login budi dari 10.0.0.5");
+        assert_eq!(e[0].message, "Failed login budi from 10.0.0.5");
         let s = parse_entries("service:x\tC:\\x.exe\r\nsampah\r\n");
         assert_eq!(s.len(), 1);
     }

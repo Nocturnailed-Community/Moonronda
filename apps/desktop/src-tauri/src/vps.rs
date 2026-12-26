@@ -36,13 +36,13 @@ fn resolve(host: &str) -> Result<SocketAddr, String> {
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || ".-:".contains(c));
     if !valid {
-        return Err("Isi dengan domain atau alamat IP saja.".into());
+        return Err("Enter a domain or IP address only.".into());
     }
     (host, 0)
         .to_socket_addrs()
         .map_err(|e| format!("{host}: {e}"))?
         .next()
-        .ok_or_else(|| format!("{host}: tidak ditemukan"))
+        .ok_or_else(|| format!("{host}: not found"))
 }
 
 fn probe(address: SocketAddr, port: u16) -> bool {

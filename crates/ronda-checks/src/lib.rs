@@ -97,7 +97,7 @@ pub fn judge(c: &Check, result: ProbeResult) -> Finding {
             (
                 Status::Unknown,
                 if msg.is_empty() {
-                    format!("probe keluar {code}")
+                    format!("probe exited {code}")
                 } else {
                     msg
                 },
@@ -139,16 +139,14 @@ pub fn scan() -> Vec<Finding> {
 
 /// Jalankan perintah perbaikan bawaan katalog. Tidak pernah menerima perintah dari luar.
 pub fn apply_fix(c: &Check) -> Result<(), String> {
-    let fix = c
-        .fix
-        .ok_or("pemeriksaan ini tidak punya perbaikan otomatis")?;
+    let fix = c.fix.ok_or("this check has no automatic fix")?;
     let probe = match c.probe {
         Probe::Sh(_) => Probe::Sh(fix),
         Probe::Ps(_) => Probe::Ps(fix),
     };
     match run_probe(probe)? {
         (0, _, _) => Ok(()),
-        (code, _, err) => Err(format!("keluar {code}: {}", exec::first_line(&err))),
+        (code, _, err) => Err(format!("exited {code}: {}", exec::first_line(&err))),
     }
 }
 

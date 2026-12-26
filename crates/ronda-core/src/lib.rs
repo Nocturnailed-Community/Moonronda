@@ -112,7 +112,7 @@ pub fn correlate_bruteforce(events: &[Event], threshold: usize, window: u64) -> 
     let mut e = Event::new(
         "incident",
         "korelasi",
-        format!("{threshold}+ gagal login dalam {} menit", window / 60),
+        format!("{threshold}+ failed logins within {} minutes", window / 60),
         Some("T1110"),
     );
     // Waktu awal kejadian, supaya insiden yang sama tidak tercatat dua kali.

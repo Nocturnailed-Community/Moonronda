@@ -53,7 +53,7 @@ fn instance(attrs: &SECURITY_ATTRIBUTES, first: bool) -> Result<HANDLE> {
     if h == INVALID_HANDLE_VALUE {
         // SAFETY: tidak ada prasyarat.
         bail!(
-            "gagal membuat named pipe (galat {}); rondad sudah berjalan?",
+            "could not create the named pipe (error {}); is rondad already running?",
             unsafe { GetLastError() }
         );
     }
@@ -73,7 +73,7 @@ pub fn serve(handler: Handler) -> Result<()> {
         )
     };
     if ok == 0 {
-        bail!("SDDL tidak valid");
+        bail!("invalid SDDL");
     }
     let attrs = SECURITY_ATTRIBUTES {
         nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,

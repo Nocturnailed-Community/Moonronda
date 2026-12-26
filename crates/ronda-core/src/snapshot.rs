@@ -79,13 +79,13 @@ pub fn diff(old: &Snapshot, new: &Snapshot) -> Vec<Event> {
     };
     for (k, v) in new {
         match old.get(k) {
-            None => push("added", "Baru", k),
+            None => push("added", "Added", k),
             Some(o) if o != v => push("modified", "Berubah", k),
             _ => {}
         }
     }
     for k in old.keys().filter(|k| !new.contains_key(*k)) {
-        push("removed", "Dihapus", k);
+        push("removed", "Removed", k);
     }
     out
 }

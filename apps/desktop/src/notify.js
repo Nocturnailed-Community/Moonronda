@@ -4,10 +4,10 @@ import { inApp } from './api.js'
 // Tiap tingkat punya irama kentongan sendiri; makin genting makin cepat dan tinggi.
 // Irama beruntun tanpa jeda meniru "titir", tanda darurat ronda.
 export const levels = {
-  critical: { title: 'Kritis', pattern: 'titir, sembilan ketukan beruntun', pitch: 920, hits: [0, 0.11, 0.22, 0.33, 0.44, 0.55, 0.66, 0.77, 0.88], gain: 0.9 },
-  high: { title: 'Tinggi', pattern: 'tiga ketukan, dua kali', pitch: 720, hits: [0, 0.18, 0.36, 0.8, 0.98, 1.16], gain: 0.75 },
-  medium: { title: 'Sedang', pattern: 'dua ketukan', pitch: 540, hits: [0, 0.3], gain: 0.6 },
-  low: { title: 'Rendah', pattern: 'satu ketukan pelan', pitch: 390, hits: [0], gain: 0.4 },
+  critical: { title: 'Critical', pattern: 'alarm roll, nine quick knocks', pitch: 920, hits: [0, 0.11, 0.22, 0.33, 0.44, 0.55, 0.66, 0.77, 0.88], gain: 0.9 },
+  high: { title: 'High', pattern: 'three knocks, twice', pitch: 720, hits: [0, 0.18, 0.36, 0.8, 0.98, 1.16], gain: 0.75 },
+  medium: { title: 'Medium', pattern: 'two knocks', pitch: 540, hits: [0, 0.3], gain: 0.6 },
+  low: { title: 'Low', pattern: 'one soft knock', pitch: 390, hits: [0], gain: 0.4 },
 }
 
 export const muted = ref(localStorage.getItem('senyap') === '1')
@@ -52,7 +52,7 @@ export async function notify(items) {
   if (!items.length) return
   const sorted = [...items].sort((a, b) => order.indexOf(a.level) - order.indexOf(b.level))
   const top = sorted[0]
-  const more = sorted.length > 1 ? ` (+${sorted.length - 1} lainnya)` : ''
+  const more = sorted.length > 1 ? ` (+${sorted.length - 1} more)` : ''
   const toast = { id: ++nextId, level: top.level, title: levels[top.level].title + more, text: top.text }
   toasts.push(toast)
   if (toasts.length > 4) toasts.shift()
@@ -65,6 +65,6 @@ export async function notify(items) {
     const allowed = (await os.isPermissionGranted()) || (await os.requestPermission()) === 'granted'
     if (allowed) os.sendNotification({ title: `Ronda: ${toast.title}`, body: toast.text })
   } catch (e) {
-    console.warn('notifikasi sistem gagal', e)
+    console.warn('system notification failed', e)
   }
 }

@@ -66,7 +66,7 @@ pub fn serve(handler: Handler) -> Result<()> {
         .mode(0o700)
         .create(dir)?;
     if UnixStream::connect(&path).is_ok() {
-        bail!("rondad sudah berjalan");
+        bail!("rondad is already running");
     }
     let _ = std::fs::remove_file(&path);
     let listener = UnixListener::bind(&path)?;

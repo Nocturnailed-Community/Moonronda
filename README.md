@@ -138,7 +138,7 @@ Copot dengan `--uninstall` (Linux/macOS) atau `-Uninstall` (Windows).
 
 ## Panduan
 
-[docs/panduan.md](docs/panduan.md): pasang, pemakaian, untuk developer (`ronda secrets`, `ronda deps`), untuk IT support
+[docs/guide.md](docs/guide.md) (bahasa Inggris): pasang, pemakaian, untuk developer (`ronda secrets`, `ronda deps`), untuk IT support
 (`ronda report`), server, dan pemecahan masalah.
 
 ## Pemakaian
