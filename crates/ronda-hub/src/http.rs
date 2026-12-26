@@ -11,6 +11,8 @@ use std::time::{Duration, Instant};
 const MAX_HEAD: usize = 16 * 1024;
 const MAX_CONNECTIONS: usize = 64;
 const DEADLINE: Duration = Duration::from_secs(60);
+/// Lebih ketat untuk jabat tangan: klien tanpa sertifikat tidak boleh lama menahan slot.
+const HANDSHAKE: Duration = Duration::from_secs(10);
 
 pub struct Request {
     pub method: String,
@@ -163,9 +165,13 @@ where
             let result = (|| -> Result<()> {
                 let timed = Timed {
                     stream,
-                    end: Instant::now() + DEADLINE,
+                    end: Instant::now() + HANDSHAKE,
                 };
                 let mut tls = StreamOwned::new(ServerConnection::new(tls)?, timed);
+                while tls.conn.is_handshaking() {
+                    tls.conn.complete_io(&mut tls.sock)?;
+                }
+                tls.sock.end = Instant::now() + DEADLINE;
                 let request = read_request(&mut tls, max_body)?;
                 let peer = tls.conn.peer_certificates().and_then(|c| c.first());
                 let response = handler(peer.map(|c| c.as_ref()), &request);

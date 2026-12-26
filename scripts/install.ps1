@@ -1,5 +1,5 @@
 # Pasang (atau copot dengan -Uninstall) Moonronda di Windows.
-# Jalankan di PowerShell administrator setelah `cargo build --release`.
+# Jalankan di PowerShell administrator dari paket rilis, atau setelah `cargo build --release`.
 [CmdletBinding()]
 param([switch]$Uninstall)
 $ErrorActionPreference = 'Stop'
@@ -21,7 +21,9 @@ if ($Uninstall) {
     return
 }
 
-$build = Join-Path $PSScriptRoot '..\target\release'
+# Paket rilis menaruh biner di akar; hasil build sendiri ada di target\release.
+$build = Join-Path $PSScriptRoot '..'
+if (-not (Test-Path (Join-Path $build 'rondad.exe'))) { $build = Join-Path $build 'target\release' }
 New-Item -ItemType Directory -Force $target | Out-Null
 Copy-Item (Join-Path $build 'ronda.exe'), (Join-Path $build 'rondad.exe') $target -Force
 

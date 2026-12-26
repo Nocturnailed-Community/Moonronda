@@ -998,6 +998,8 @@ dependencies = [
 name = "ronda-cli"
 version = "0.2.0"
 dependencies = [
+ "anstream",
+ "anstyle",
  "anyhow",
  "clap",
  "ronda-agent",

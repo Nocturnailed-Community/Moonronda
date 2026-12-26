@@ -1,6 +1,6 @@
 #!/bin/sh
 # Pasang (atau copot dengan --uninstall) Moonronda di Linux atau macOS.
-# Jalankan sebagai root setelah `cargo build --release`.
+# Jalankan sebagai root dari paket rilis, atau setelah `cargo build --release`.
 set -eu
 cd "$(dirname "$0")/.."
 [ "$(id -u)" = 0 ] || { echo "Jalankan dengan sudo." >&2; exit 1; }
@@ -22,7 +22,10 @@ if [ "${1:-}" = "--uninstall" ]; then
 fi
 
 mkdir -p /usr/local/bin
-install -m 755 target/release/ronda target/release/rondad /usr/local/bin/
+# Paket rilis menaruh biner di akar; hasil build sendiri ada di target/release.
+bin=.
+[ -f ./rondad ] || bin=target/release
+install -m 755 "$bin/ronda" "$bin/rondad" /usr/local/bin/
 
 if [ "$os" = Darwin ]; then
     install -m 644 packaging/id.moonronda.rondad.plist "$plist"

@@ -81,6 +81,13 @@ impl Db {
 
     pub fn save_report(&mut self, device: i64, mut report: Report) -> Result<()> {
         let events = std::mem::take(&mut report.events);
+        // Satu perangkat yang diretas tidak boleh membengkakkan Hub dan dashboard.
+        report.packages.truncate(30_000);
+        report.inventory.truncate(5_000);
+        report.tools.findings.truncate(2_000);
+        if let Some(f) = &mut report.findings {
+            f.truncate(500);
+        }
         let tx = self.db.transaction()?;
         tx.execute(
             "UPDATE devices SET report=?2, last_seen=?3 WHERE id=?1",

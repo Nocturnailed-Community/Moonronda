@@ -267,6 +267,17 @@ fn mark(s: Status) -> &'static str {
     }
 }
 
+fn color(s: Status) -> anstyle::Style {
+    use anstyle::{AnsiColor, Style};
+    let color = match s {
+        Status::Pass => AnsiColor::Green,
+        Status::Fail => AnsiColor::Red,
+        Status::Unknown => AnsiColor::Yellow,
+        Status::Skipped => AnsiColor::BrightBlack,
+    };
+    Style::new().fg_color(Some(color.into()))
+}
+
 /// Data dari sistem (nama paket, log) bisa berisi karakter kontrol terminal.
 fn clean(s: &str) -> String {
     s.chars()
@@ -299,8 +310,10 @@ fn print_findings(findings: &[Finding], json: bool) -> Result<()> {
     });
     println!("{:<6} {:<7} {:<26} JUDUL", "STATUS", "BOBOT", "ID");
     for f in &sorted {
-        println!(
-            "{:<6} {:<7} {:<26} {}",
+        let style = color(f.status);
+        // anstream membuang warna jika keluaran bukan terminal atau NO_COLOR diisi.
+        anstream::println!(
+            "{style}{:<6}{style:#} {:<7} {:<26} {}",
             mark(f.status),
             severity(f.severity),
             f.id,
