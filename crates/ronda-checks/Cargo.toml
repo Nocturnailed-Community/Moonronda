@@ -1,0 +1,8 @@
+[package]
+name = "ronda-checks"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+
+[dependencies]
+ronda-core.workspace = true

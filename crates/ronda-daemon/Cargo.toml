@@ -1,0 +1,24 @@
+[package]
+name = "ronda-daemon"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+notify.workspace = true
+serde_json.workspace = true
+ronda-core.workspace = true
+ronda-store.workspace = true
+ronda-ipc.workspace = true
+ronda-checks.workspace = true
+ronda-linux.workspace = true
+ronda-windows.workspace = true
+ronda-macos.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-service.workspace = true
+
+[[bin]]
+name = "rondad"
+path = "src/main.rs"

@@ -1,0 +1,12 @@
+[package]
+name = "ronda-store"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ronda-core.workspace = true

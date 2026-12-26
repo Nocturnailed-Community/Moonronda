@@ -1,0 +1,314 @@
+use anyhow::{bail, Context, Result};
+use clap::{Parser, Subcommand, ValueEnum};
+use ronda_core::{Event, Finding, Item, Severity, Status};
+use ronda_ipc::{Request, Response};
+use ronda_store::Store;
+use std::io::Write;
+
+#[derive(Parser)]
+#[command(
+    name = "ronda",
+    version,
+    about = "Moonronda: pemantau keamanan Linux, Windows, dan macOS"
+)]
+struct Cli {
+    /// Format keluaran.
+    #[arg(long, value_enum, default_value_t = Format::Table, global = true)]
+    format: Format,
+    #[command(subcommand)]
+    cmd: Cmd,
+}
+
+#[derive(Clone, Copy, PartialEq, ValueEnum)]
+enum Format {
+    Table,
+    Json,
+}
+
+#[derive(Subcommand)]
+enum Cmd {
+    /// Jalankan pemeriksaan keamanan.
+    Scan,
+    /// Tampilkan perbaikan, jalankan, lalu cek ulang.
+    Fix {
+        /// ID pemeriksaan (lihat `ronda scan`).
+        id: Option<String>,
+        /// Semua yang gagal, kecuali yang bisa memutus akses.
+        #[arg(long, conflicts_with = "id")]
+        all: bool,
+        /// Jalankan tanpa bertanya.
+        #[arg(long)]
+        yes: bool,
+    },
+    /// Bandingkan berkas dan entri persistensi dengan baseline.
+    Integrity,
+    /// Paket, port terbuka, ekstensi, server MCP, dan hooks.
+    Inventory,
+    /// Log keamanan: sudo, SSH/RDP, gagal login, akun baru.
+    Logs {
+        #[arg(long, default_value_t = 24)]
+        hours: u32,
+    },
+    /// Riwayat perubahan dan insiden.
+    Events {
+        #[arg(long, default_value_t = 50)]
+        limit: u32,
+    },
+    /// Periksa keutuhan rantai hash.
+    Verify,
+    /// Tanya daemon rondad.
+    Daemon {
+        #[arg(value_enum)]
+        query: Query,
+    },
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum Query {
+    Ping,
+    Findings,
+    Events,
+    Inventory,
+    Rescan,
+}
+
+fn main() -> Result<()> {
+    let cli = Cli::parse();
+    let json = cli.format == Format::Json;
+    let store = || Store::open(&ronda_daemon::data_dir()).context("tidak bisa membuka penyimpanan");
+    match cli.cmd {
+        Cmd::Scan => {
+            if !ronda_daemon::is_elevated() {
+                eprintln!("Catatan: tanpa hak admin/root, sebagian pemeriksaan akan berstatus ?");
+            }
+            print_findings(&ronda_checks::scan(), json)?;
+        }
+        Cmd::Fix { id, all, yes } => fix(id, all, yes)?,
+        Cmd::Integrity => {
+            let (first, changes) = ronda_daemon::integrity(&mut store()?)?;
+            if first {
+                eprintln!("Baseline disimpan. Jalankan lagi nanti untuk melihat perubahan.");
+            }
+            print_events(&changes, json)?;
+        }
+        Cmd::Inventory => print_items(&ronda_daemon::inventory(), json)?,
+        Cmd::Logs { hours } => {
+            if !ronda_daemon::is_elevated() {
+                eprintln!("Catatan: tanpa hak admin/root, log bisa tidak lengkap atau ditolak.");
+            }
+            print_events(&ronda_daemon::logs(hours)?, json)?
+        }
+        Cmd::Events { limit } => print_events(&store()?.recent(limit)?, json)?,
+        Cmd::Verify => match store()?.verify()? {
+            Ok(n) => println!("Rantai utuh: {n} event."),
+            Err(at) => bail!("rantai rusak mulai event ke-{at}"),
+        },
+        Cmd::Daemon { query } => {
+            let request = match query {
+                Query::Ping => Request::Ping,
+                Query::Findings => Request::Findings,
+                Query::Events => Request::Events { limit: 50 },
+                Query::Inventory => Request::Inventory,
+                Query::Rescan => Request::Rescan,
+            };
+            match ronda_ipc::call(&request)? {
+                Response::Pong { version } => println!("rondad {version} aktif"),
+                Response::Findings(f) => print_findings(&f, json)?,
+                Response::Events(e) => print_events(&e, json)?,
+                Response::Inventory(i) => print_items(&i, json)?,
+                Response::Accepted => println!("Pemeriksaan ulang dijadwalkan."),
+                Response::Error(e) => bail!(e),
+            }
+        }
+    }
+    Ok(())
+}
+
+fn fix(id: Option<String>, all: bool, yes: bool) -> Result<()> {
+    let checks: Vec<_> = match id {
+        Some(id) => {
+            vec![ronda_checks::find(&id).with_context(|| format!("tidak ada pemeriksaan '{id}'"))?]
+        }
+        None if all => ronda_checks::catalog()
+            .iter()
+            .filter(|c| c.fix.is_some() && !c.disrupts_access)
+            .collect(),
+        None => bail!("sebutkan ID pemeriksaan atau --all"),
+    };
+    let mut failed = 0;
+    for check in checks {
+        let before = ronda_checks::run_check(check);
+        if before.status != Status::Fail {
+            // Status "?" tidak diperbaiki: keadaannya belum diketahui.
+            if !all {
+                println!(
+                    "{}: status {}, tidak ada yang diubah. {}",
+                    check.id,
+                    mark(before.status),
+                    before.evidence
+                );
+            }
+            continue;
+        }
+        println!("\n{} ({})\nRisiko : {}", check.title, check.id, check.risk);
+        let Some(command) = check.fix else {
+            println!("Tidak ada perbaikan otomatis; perlu ditangani manual.");
+            continue;
+        };
+        println!("Perintah: {command}");
+        if check.disrupts_access {
+            println!("PERINGATAN: bisa memutus akses, terutama di server jarak jauh.");
+        }
+        if !yes && !confirm()? {
+            println!("Dilewati.");
+            continue;
+        }
+        if let Err(e) = ronda_checks::apply_fix(check) {
+            println!("Gagal: {e}");
+            failed += 1;
+            continue;
+        }
+        let after = ronda_checks::run_check(check);
+        println!("Cek ulang: {}", mark(after.status));
+        failed += usize::from(after.status != Status::Pass);
+    }
+    if failed > 0 {
+        bail!("{failed} perbaikan belum berhasil");
+    }
+    Ok(())
+}
+
+fn confirm() -> Result<bool> {
+    print!("Jalankan? [y/N] ");
+    std::io::stdout().flush()?;
+    let mut s = String::new();
+    std::io::stdin().read_line(&mut s)?;
+    Ok(s.trim().eq_ignore_ascii_case("y"))
+}
+
+fn mark(s: Status) -> &'static str {
+    match s {
+        Status::Pass => "LULUS",
+        Status::Fail => "GAGAL",
+        Status::Unknown => "?",
+        Status::Skipped => "LEWAT",
+    }
+}
+
+/// Data dari sistem (nama paket, log) bisa berisi karakter kontrol terminal.
+fn clean(s: &str) -> String {
+    s.chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .collect()
+}
+
+fn severity(s: Severity) -> &'static str {
+    match s {
+        Severity::Low => "rendah",
+        Severity::Medium => "sedang",
+        Severity::High => "tinggi",
+        Severity::Critical => "kritis",
+    }
+}
+
+fn print_findings(findings: &[Finding], json: bool) -> Result<()> {
+    if json {
+        println!("{}", serde_json::to_string_pretty(findings)?);
+        return Ok(());
+    }
+    let mut sorted: Vec<_> = findings.iter().collect();
+    // Gagal dulu, lalu yang paling berbahaya.
+    sorted.sort_by_key(|f| {
+        (
+            f.status != Status::Fail,
+            f.status != Status::Unknown,
+            std::cmp::Reverse(f.severity),
+        )
+    });
+    println!("{:<6} {:<7} {:<26} JUDUL", "STATUS", "BOBOT", "ID");
+    for f in &sorted {
+        println!(
+            "{:<6} {:<7} {:<26} {}",
+            mark(f.status),
+            severity(f.severity),
+            f.id,
+            f.title
+        );
+    }
+    let count = |s| findings.iter().filter(|f| f.status == s).count();
+    println!(
+        "\n{} lulus, {} gagal, {} tidak diketahui, {} dilewati. Perbaiki: ronda fix <ID>",
+        count(Status::Pass),
+        count(Status::Fail),
+        count(Status::Unknown),
+        count(Status::Skipped)
+    );
+    Ok(())
+}
+
+fn print_events(events: &[Event], json: bool) -> Result<()> {
+    if json {
+        println!("{}", serde_json::to_string_pretty(events)?);
+        return Ok(());
+    }
+    if events.is_empty() {
+        println!("Tidak ada event.");
+    }
+    for e in events {
+        println!(
+            "{} {:<12} {:<10} {}",
+            utc(e.ts),
+            e.kind,
+            e.attack.as_deref().unwrap_or("-"),
+            clean(&e.message)
+        );
+    }
+    Ok(())
+}
+
+fn print_items(items: &[Item], json: bool) -> Result<()> {
+    if json {
+        println!("{}", serde_json::to_string_pretty(items)?);
+        return Ok(());
+    }
+    for i in items {
+        println!(
+            "{:<10} {} {}",
+            i.category,
+            clean(&i.name),
+            clean(&i.version)
+        );
+    }
+    println!("\n{} item.", items.len());
+    Ok(())
+}
+
+/// Detik Unix menjadi `YYYY-MM-DD HH:MM:SSZ` (algoritma "civil from days").
+fn utc(ts: u64) -> String {
+    let (days, secs) = ((ts / 86400) as i64 + 719468, ts % 86400);
+    let era = days / 146097;
+    let doe = days - era * 146097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!(
+        "{y:04}-{m:02}-{d:02} {:02}:{:02}:{:02}Z",
+        secs / 3600,
+        secs / 60 % 60,
+        secs % 60
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn formats_utc() {
+        assert_eq!(utc(0), "1970-01-01 00:00:00Z");
+        assert_eq!(utc(1_798_243_200 + 3661), "2026-12-26 01:01:01Z");
+    }
+}

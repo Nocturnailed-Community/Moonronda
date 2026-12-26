@@ -1,0 +1,21 @@
+[Unit]
+Description=Moonronda daemon (rondad)
+After=network.target
+
+[Service]
+ExecStart=/usr/local/bin/rondad
+Restart=on-failure
+RestartSec=10
+RuntimeDirectory=moonronda
+RuntimeDirectoryMode=0700
+StateDirectory=moonronda
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+# Daemon hanya membaca sistem; yang boleh ditulis cuma data dan socket miliknya.
+ProtectSystem=strict
+ProtectHome=read-only
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,51 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup component add rustfmt clippy
+      - run: cargo fmt --all --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+      - run: cargo build --release
+      - name: Pasang dan uji (Linux, macOS)
+        if: runner.os != 'Windows'
+        run: |
+          sudo ./scripts/install.sh
+          sleep 20
+          sudo ronda daemon ping
+          sudo ronda scan
+          sudo ronda inventory | tail -n 1
+          sudo ./scripts/install.sh --uninstall
+      - name: Pasang dan uji (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          .\scripts\install.ps1
+          Start-Sleep -Seconds 20
+          & "$env:ProgramFiles\Moonronda\ronda.exe" daemon ping
+          if ($LASTEXITCODE) { exit 1 }
+          & "$env:ProgramFiles\Moonronda\ronda.exe" scan
+          .\scripts\install.ps1 -Uninstall
+
+  fedora:
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - run: dnf -y install git gcc cargo iproute
+      - uses: actions/checkout@v4
+      - run: cargo build --release
+      - run: ./scripts/install.sh && ronda scan && ronda inventory | tail -n 1
