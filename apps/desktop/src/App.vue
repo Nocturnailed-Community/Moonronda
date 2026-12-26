@@ -4,6 +4,7 @@ import { call, inApp } from './api.js'
 import { providers, settings } from './ai.js'
 import { dismiss, levels, muted, notify, toasts } from './notify.js'
 import Bantuan from './Bantuan.vue'
+import Kirim from './Kirim.vue'
 import Osv from './Osv.vue'
 import Panduan from './Panduan.vue'
 import Rahasia from './Rahasia.vue'
@@ -65,6 +66,18 @@ const timers = []
 const known = new Set(JSON.parse(localStorage.getItem('diketahui') ?? '[]'))
 let seenUntil = Math.floor(Date.now() / 1000)
 
+// Teruskan ke Telegram, Discord, atau email jika diatur.
+const sendError = ref('')
+async function forward(items) {
+  if (!items.length) return
+  try {
+    await call('notify_send', { items })
+    sendError.value = ''
+  } catch (e) {
+    sendError.value = String(e)
+  }
+}
+
 async function patrol() {
   await load('scan')
   if (!data.scan) return
@@ -73,7 +86,9 @@ async function patrol() {
   known.clear()
   failed.forEach((f) => known.add(f.id))
   localStorage.setItem('diketahui', JSON.stringify([...known]))
-  await notify(fresh.map((f) => ({ level: f.severity, text: f.title })))
+  const items = fresh.map((f) => ({ level: f.severity, text: f.title }))
+  forward(items)
+  await notify(items)
 }
 
 // Perubahan berkas/layanan bernada tinggi, korelasi serangan kritis, gagal login sedang.
@@ -87,6 +102,7 @@ async function watchChanges() {
     else if (e.kind === 'login_failed') items.push({ level: 'medium', text: e.message })
   }
   seenUntil = Math.floor(Date.now() / 1000)
+  forward(items)
   await notify(items)
 }
 
@@ -471,6 +487,8 @@ async function copy(f) {
         <i :class="key"></i><b>{{ l.title }}</b><span class="dim">{{ l.pattern }}</span>
         <button @click="notify([{ level: key, text: 'Contoh notifikasi ' + l.title.toLowerCase() }])">Coba</button>
       </div>
+      <p v-if="sendError" class="bad">Gagal meneruskan: {{ sendError }}</p>
+      <Kirim />
     </section>
 
     <section v-if="page === 'event'">

@@ -7,6 +7,7 @@ const topics = [
   ['Kerentanan', 'Pilih folder proyek, baca dependensinya, lalu setujui pengiriman nama dan versi paket ke OSV.dev.'],
   ['Rahasia di kode', 'Jalankan sebelum commit. Dari terminal: ronda secrets <folder>.'],
   ['Server', 'Catat VPS, VM cloud, server fisik, atau layanan terkelola, lalu cek port yang terbuka. Server Linux dengan SSH juga bisa dipasangi agen; layanan terkelola hanya bisa diperiksa dari luar.'],
+  ['Notifikasi', 'Di menu Notifikasi, isi bot Telegram, webhook Discord, atau server email. Temuan baru diteruskan selama aplikasi terbuka. Untuk server tanpa layar: ronda notify init, lalu rondad yang mengirim.'],
   ['Bantuan IT', 'Buat laporan diagnosis, baca, lalu kirim sendiri ke tim IT. Dari terminal: ronda report --out laporan.md.'],
 ]
 </script>
