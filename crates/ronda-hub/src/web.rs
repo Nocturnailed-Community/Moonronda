@@ -151,9 +151,6 @@ fn system(r: &Report) -> &str {
 }
 
 fn vuln_cell(d: &Device) -> String {
-    if d.report.as_ref().is_some_and(|r| r.os != "linux") {
-        return "<span class=\"dim\">not Linux</span>".into();
-    }
     if d.vuln_ts.is_none() {
         let why = if d.vuln_note.is_empty() {
             "not checked yet"
@@ -216,7 +213,7 @@ fn index(mut devices: Vec<Device>) -> Response {
     }
     b.push_str(
         "<div class=\"card scroll\"><table><tr><th>Device</th><th>System</th><th>Status</th>\
-<th>Failed checks</th><th>Package vulnerabilities</th></tr>",
+<th>Failed checks</th><th>Vulnerabilities</th></tr>",
     );
     for d in &devices {
         let os = d.report.as_ref().map_or("", system);
@@ -354,10 +351,10 @@ fn device(d: &Device, events: &[Event]) -> Response {
         None => b.push_str("<p class=\"warn\">The first check has not finished.</p>"),
     }
 
-    b.push_str("<h2 id=\"cve\">Package vulnerabilities</h2>");
+    b.push_str("<h2 id=\"cve\">Vulnerabilities</h2>");
     let _ = write!(b, "<p>{}</p>", vuln_cell(d));
     if !d.vulns.is_empty() {
-        b.push_str("<div class=\"card scroll\"><table><tr><th>CVE</th><th>Source package</th><th>Installed</th><th>Fixed in</th><th>CVSS / distro</th><th>ATT&amp;CK</th></tr>");
+        b.push_str("<div class=\"card scroll\"><table><tr><th>CVE</th><th>Component</th><th>Installed</th><th>Fixed in</th><th>CVSS / severity</th><th>ATT&amp;CK</th></tr>");
         for v in d.vulns.iter().take(MAX_VULN_ROWS) {
             let _ = write!(
                 b,

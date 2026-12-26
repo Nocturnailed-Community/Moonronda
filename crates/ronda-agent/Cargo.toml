@@ -13,3 +13,5 @@ ureq.workspace = true
 ronda-core.workspace = true
 ronda-store.workspace = true
 ronda-linux.workspace = true
+ronda-macos.workspace = true
+ronda-windows.workspace = true

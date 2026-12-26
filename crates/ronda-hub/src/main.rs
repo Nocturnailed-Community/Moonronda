@@ -4,6 +4,7 @@ mod db;
 mod http;
 mod pki;
 mod server;
+mod vendor;
 mod vuln;
 mod web;
 
@@ -61,7 +62,7 @@ enum Cmd {
         /// Dashboard address. By default only reachable from the Hub machine.
         #[arg(long, default_value = "127.0.0.1:8443")]
         web: String,
-        /// Do not contact OSV.dev and CISA (vulnerability checks off).
+        /// Do not contact OSV.dev, CISA, Microsoft, or SOFA (vulnerability checks off).
         #[arg(long)]
         no_vuln: bool,
     },

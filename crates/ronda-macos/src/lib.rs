@@ -1,5 +1,6 @@
 //! Kolektor macOS. Endpoint Security menyusul setelah entitlement Apple disetujui.
 
+use ronda_core::report::Distro;
 use ronda_core::{exec, snapshot, userland, Event, Item};
 
 pub fn snapshot() -> snapshot::Snapshot {
@@ -33,6 +34,21 @@ pub fn snapshot() -> snapshot::Snapshot {
 }
 
 /// Baris `lsof -nP -iTCP -sTCP:LISTEN`: kolom ke-9 adalah alamat.
+/// Version from `sw_vers -productVersion`, such as `15.7.1`.
+pub fn parse_version(out: &str) -> Option<Distro> {
+    let version = out.trim();
+    let valid = !version.is_empty() && version.split('.').all(|p| p.parse::<u32>().is_ok());
+    valid.then(|| Distro {
+        id: "macos".into(),
+        version_id: version.into(),
+        name: format!("macOS {version}"),
+    })
+}
+
+pub fn distro() -> Option<Distro> {
+    parse_version(&ronda_core::exec::stdout("sw_vers", &["-productVersion"]).ok()?)
+}
+
 pub fn parse_lsof(out: &str) -> Vec<Item> {
     out.lines()
         .skip(1)
@@ -149,6 +165,13 @@ pub fn logs(hours: u32) -> Result<Vec<Event>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_the_version() {
+        assert_eq!(parse_version("15.7.1\n").unwrap().version_id, "15.7.1");
+        assert!(parse_version("").is_none());
+        assert!(parse_version("sw_vers: error").is_none());
+    }
 
     #[test]
     fn parses_time_with_offset() {
