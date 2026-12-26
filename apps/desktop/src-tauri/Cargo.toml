@@ -1,0 +1,25 @@
+[package]
+name = "moonronda-desktop"
+version = "0.2.0"
+edition = "2021"
+license = "Apache-2.0"
+
+# Workspace sendiri: pustaka GUI tidak ikut membebani build CLI, daemon, dan Hub.
+[workspace]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-notification = "2"
+serde = { version = "1", features = ["derive"] }
+ronda-checks = { path = "../../../crates/ronda-checks" }
+ronda-core = { path = "../../../crates/ronda-core" }
+ronda-daemon = { path = "../../../crates/ronda-daemon" }
+ronda-ipc = { path = "../../../crates/ronda-ipc" }
+ronda-store = { path = "../../../crates/ronda-store" }
+
+[profile.release]
+lto = true
+strip = true

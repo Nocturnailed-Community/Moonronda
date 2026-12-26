@@ -7,6 +7,22 @@ Data tetap di perangkat atau Hub milik sendiri, tanpa telemetri. Moonronda **buk
 
 Status: **v0.2**. Konsep lengkap ada di [docs/konsep.md](docs/konsep.md).
 
+## Aplikasi desktop
+
+<img src="apps/desktop/public/logo.svg" alt="Logo Moonronda" width="96">
+
+Tauri + Vue, tampilan gelap dan terang: ringkasan, rincian tiap pemeriksaan, integritas, inventaris, dan riwayat.
+Selama terbuka, aplikasi meronda berkala dan membunyikan kentongan untuk temuan baru, iramanya berbeda
+tiap tingkat (kritis, tinggi, sedang, rendah). Bisa disenyapkan.
+Aplikasi hanya membaca; perbaikan tetap dijalankan lewat `ronda fix`. Di Linux dibutuhkan WebKitGTK 4.1.
+
+```sh
+cd apps/desktop
+npm ci
+npm run tauri dev      # mode pengembangan
+npm run tauri build    # installer untuk OS yang sedang dipakai
+```
+
 ## Yang sudah ada
 
 - Sekitar 22 pemeriksaan keamanan per OS, dengan risiko, ID MITRE ATT&CK, dan perintah perbaikan jika tersedia
