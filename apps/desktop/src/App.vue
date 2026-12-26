@@ -3,6 +3,8 @@ import { computed, onMounted, onUnmounted, reactive, ref, watch, watchEffect } f
 import { call, inApp } from './api.js'
 import { providers, settings } from './ai.js'
 import { dismiss, levels, muted, notify, toasts } from './notify.js'
+import Osv from './Osv.vue'
+import Vps from './Vps.vue'
 import banner from '../../../crates/ronda-hub/src/ronda.svg'
 
 const pages = [
@@ -11,6 +13,8 @@ const pages = [
   ['inventaris', 'Inventaris', 'M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10'],
   ['event', 'Riwayat', 'M3 12h4l3-8 4 16 3-8h4'],
   ['web', 'Scan web', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'],
+  ['osv', 'Kerentanan', 'M12 9v4M12 17h0M10.3 4l-8 14a2 2 0 0 0 1.7 3h16a2 2 0 0 0 1.7-3l-8-14a2 2 0 0 0-3.4 0z'],
+  ['vps', 'Server VPS', 'M4 4h16v6H4zM4 14h16v6H4zM7 7h0M7 17h0'],
   ['asisten', 'Asisten AI', 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z'],
   ['notifikasi', 'Notifikasi', 'M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0'],
 ]
@@ -138,6 +142,12 @@ const authorized = ref(false)
 const web = ref(null)
 const webBusy = ref(false)
 const webError = ref('')
+function webFor(host) {
+  target.value = host.includes(':') ? `[${host}]` : host
+  authorized.value = false
+  web.value = null
+  page.value = 'web'
+}
 async function scanWeb() {
   if (!authorized.value || !target.value.trim() || webBusy.value) return
   webBusy.value = true
@@ -387,6 +397,9 @@ async function copy(f) {
         <table><tbody><tr v-for="(i, n) in items" :key="n"><td>{{ i.name }}</td><td class="dim">{{ i.version }}</td></tr></tbody></table>
       </details>
     </section>
+
+    <Osv v-if="page === 'osv'" />
+    <Vps v-if="page === 'vps'" @web="webFor" />
 
     <section v-if="page === 'web'">
       <header><h1>Scan web</h1></header>
