@@ -93,7 +93,7 @@ pub fn report(data_dir: &Path) -> Result<Report> {
         agent_version: env!("CARGO_PKG_VERSION").into(),
         hostname: hostname(),
         os: std::env::consts::OS.into(),
-        distro: linux.then(ronda_linux::distro).flatten(),
+        distro: distro(),
         ts: now(),
         findings: store.get("findings")?,
         tools: store.get::<ToolResults>("tools")?.unwrap_or_default(),
@@ -105,6 +105,15 @@ pub fn report(data_dir: &Path) -> Result<Report> {
         inventory,
         events: store.recent(500)?,
     })
+}
+
+/// The system release the Hub uses to choose its advisories.
+fn distro() -> Option<ronda_core::report::Distro> {
+    match std::env::consts::OS {
+        "windows" => ronda_windows::distro(),
+        "macos" => ronda_macos::distro(),
+        _ => ronda_linux::distro(),
+    }
 }
 
 fn client(b: &Bundle) -> Result<ureq::Agent> {

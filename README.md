@@ -11,7 +11,7 @@ A security monitor for Linux, Windows, and macOS, written in Rust.
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 ![Status](https://img.shields.io/badge/status-preview-orange)
 
-[Features](#features) · [Download](#download) · [Usage](#usage) · [VPS](#many-vpss) · [OWASP](#web-scan-owasp) · [OSV](#vulnerabilities-osv) · [Guide](docs/guide.md) · [Hub](docs/hub.md)
+[Features](#features) · [Download](#download) · [Usage](#usage) · [VPS](#many-vpss) · [OWASP](#web-scan-owasp) · [Vulnerabilities](#vulnerabilities) · [Guide](docs/guide.md) · [Hub](docs/hub.md)
 
 <img src="docs/images/desktop.png" alt="Moonronda Desktop: the Overview page with sample data" width="900">
 
@@ -51,7 +51,7 @@ Your data stays on your device or on your own Hub, with no telemetry. Moonronda 
 | **Diagnostic report** | System, memory, disks, network, listening ports with their programs, and failed or unknown checks, in one Markdown file you read before sending | **IT support**, `ronda report` |
 | **Notifications** | New findings and incidents to Telegram, Discord, or email | **Notifications**, `ronda notify` |
 | **Servers** | Keeps a list of VPSs, cloud VMs, physical servers, and managed services; checks common ports and prepares install and WireGuard commands | **Server** |
-| **Hub** | A self-hosted dashboard for many devices; agents connect outbound only over mutual TLS | `ronda-hub`, `ronda agent` |
+| **Hub** | A self-hosted dashboard for many devices; agents connect outbound only over mutual TLS. Flags vulnerable Linux packages, Windows builds, and macOS versions | `ronda-hub`, `ronda agent` |
 | **Many VPSs** | Installs and enrolls the agent on several servers over your own SSH | `scripts/add-vps.sh` |
 | **WireGuard lock** | Makes SSH, panels, and databases reachable only through your WireGuard tunnel | `scripts/wg-protect.sh` |
 | **Extra tools** | Optional Lynis and OSV-Scanner adapters, off by default | `ronda tools` |
@@ -201,14 +201,20 @@ Checks HTTPS, HSTS, CSP and other headers, cookies, CORS, server version, direct
 This is a small part of the OWASP Top 10 and **not a penetration test**: injection, authentication, and application
 logic are not tested. Only use it on sites you own or are authorized to test.
 
-## Vulnerabilities (OSV)
+## Vulnerabilities
 
 - **Linux packages:** the Hub matches packages against [OSV.dev](https://osv.dev) using distro advisories, and marks
   CVEs listed in CISA KEV. Supported: Ubuntu, Debian, Rocky Linux, AlmaLinux. Turn off with `ronda-hub serve --no-vuln`.
+- **Windows:** the Hub compares the device's build with the fixed builds in Microsoft's
+  [Security Update Guide](https://msrc.microsoft.com/update-guide) for the last 12 months. It covers the operating
+  system only, not Office, .NET, or other apps.
+- **macOS:** the Hub compares the version with Apple security releases from [SOFA](https://sofa.macadmins.io), a
+  community feed by Mac Admins, within the same major version. Apps are not covered.
 - **Project dependencies:** `ronda deps` or the desktop **Vulnerabilities** menu reads `Cargo.lock`,
   `package-lock.json`, and `requirements.txt`. [OSV-Scanner](https://github.com/google/osv-scanner) can also run
   through `ronda tools`; it is off by default and only runs if the binary checksum matches.
-- Package and dependency names and versions are sent to OSV.dev. Windows and macOS packages are not checked yet.
+- Linux package and dependency names and versions are sent to OSV.dev. For Windows and macOS the Hub only downloads the
+  feeds; nothing about your devices is sent.
 
 ## Build the desktop app
 
@@ -259,7 +265,7 @@ commands.
 
 ## Not there yet (roadmap)
 
-Windows and macOS vulnerabilities (MSRC, Apple), MCP through the Hub, a DNS blocklist, proposed fixes with approval,
+Vulnerabilities in Windows and macOS apps, MCP through the Hub, a DNS blocklist, proposed fixes with approval,
 eBPF/ETW/Endpoint Security, a per-application firewall.
 
 ## License

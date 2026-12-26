@@ -1,5 +1,6 @@
 //! Kolektor Windows: registry, layanan, tugas terjadwal, dan Event Log.
 
+use ronda_core::report::Distro;
 use ronda_core::{exec, snapshot, userland, Event, Item};
 use std::time::Duration;
 
@@ -75,6 +76,40 @@ Get-NetTCPConnection -State Listen | ForEach-Object { "port`ttcp $($_.LocalAddre
 Get-NetUDPEndpoint | ForEach-Object { "port`tudp $($_.LocalAddress):$($_.LocalPort)`t" }
 "#;
 
+/// Version from the output of `reg query ...\Windows NT\CurrentVersion`, such as
+/// `10.0.26100.4061`. Hub matches it against the fixed builds Microsoft publishes.
+pub fn parse_version(out: &str) -> Option<Distro> {
+    let value = |name: &str| {
+        out.lines().find_map(|l| {
+            let mut f = l.split_whitespace();
+            (f.next()? == name).then_some(())?;
+            f.next()?; // REG_SZ or REG_DWORD
+            Some(f.collect::<Vec<_>>().join(" "))
+        })
+    };
+    let build: u32 = value("CurrentBuild")?.parse().ok()?;
+    let ubr = u32::from_str_radix(value("UBR")?.strip_prefix("0x")?, 16).ok()?;
+    // Client and Server can share a build number but are patched separately.
+    let server = value("InstallationType")?.starts_with("Server");
+    let name = match (server, value("ProductName")) {
+        (true, Some(name)) => name,
+        (true, None) => "Windows Server".into(),
+        // ProductName still says "Windows 10" on Windows 11.
+        (false, _) if build >= 22000 => "Windows 11".into(),
+        (false, _) => "Windows 10".into(),
+    };
+    Some(Distro {
+        id: if server { "windows-server" } else { "windows" }.into(),
+        version_id: format!("10.0.{build}.{ubr}"),
+        name,
+    })
+}
+
+pub fn distro() -> Option<Distro> {
+    let key = r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion";
+    parse_version(&ronda_core::exec::stdout("reg", &["query", key]).ok()?)
+}
+
 pub fn parse_inventory(out: &str) -> Vec<Item> {
     out.lines()
         .filter_map(|l| {
@@ -133,6 +168,20 @@ foreach($e in $ev){{ $d=@{{}}; ([xml]$e.ToXml()).Event.EventData.Data | ForEach-
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_the_version_from_the_registry() {
+        let out = "\r\nHKEY_LOCAL_MACHINE\\SOFTWARE\r\n    CurrentBuild    REG_SZ    26100\r\n    \
+            UBR    REG_DWORD    0x1061\r\n    InstallationType    REG_SZ    Client\r\n    \
+            ProductName    REG_SZ    Windows 10 Pro\r\n";
+        let d = parse_version(out).unwrap();
+        assert_eq!(
+            (d.id.as_str(), d.version_id.as_str()),
+            ("windows", "10.0.26100.4193")
+        );
+        assert_eq!(d.name, "Windows 11");
+        assert!(parse_version("").is_none());
+    }
 
     #[test]
     fn parses_events_and_entries() {

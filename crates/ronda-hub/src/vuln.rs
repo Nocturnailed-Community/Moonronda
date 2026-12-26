@@ -1,7 +1,8 @@
-//! Cek kerentanan paket Linux: OSV.dev (versi dibandingkan dengan advisory distro) dan CISA KEV.
-//! Yang dikirim ke OSV.dev hanya nama paket sumber, versi, dan ekosistem distro.
+//! Cek kerentanan: paket Linux ke OSV.dev (advisory distro), Windows dan macOS di [`crate::vendor`],
+//! dan CISA KEV. Yang dikirim ke OSV.dev hanya nama paket sumber, versi, dan ekosistem distro.
 
 use crate::db::Db;
+use crate::vendor;
 use anyhow::{bail, Context, Result};
 use ronda_core::report::{Distro, Report};
 use ronda_core::{now, snapshot::hash};
@@ -107,7 +108,7 @@ pub fn cvss3(vector: &str) -> Option<f32> {
     Some(scaled.div_ceil(10_000) as f32 / 10.0)
 }
 
-fn array(v: &Value) -> &[Value] {
+pub fn array(v: &Value) -> &[Value] {
     v.as_array().map(Vec::as_slice).unwrap_or_default()
 }
 
@@ -167,6 +168,10 @@ pub trait Source: Sync {
     fn vuln(&self, id: &str) -> Result<Value>;
     /// CVE yang sudah dieksploitasi.
     fn kev(&self) -> Result<Vec<String>>;
+    /// Dokumen CVRF Microsoft untuk satu bulan (`2026-Dec`); `None` jika belum terbit.
+    fn msrc(&self, month: &str) -> Result<Option<Value>>;
+    /// Feed SOFA: rilis keamanan macOS.
+    fn sofa(&self) -> Result<Value>;
 }
 
 pub struct Online {
@@ -176,7 +181,9 @@ pub struct Online {
 const OSV: &str = "https://api.osv.dev/v1";
 const KEV: &str =
     "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json";
-const MAX_BODY: u64 = 64 << 20;
+const MAX_BODY: u64 = 96 << 20;
+const MSRC: &str = "https://api.msrc.microsoft.com/cvrf/v3.0/cvrf";
+const SOFA: &str = "https://sofafeed.macadmins.io/v1/macos_data_feed.json";
 
 impl Online {
     pub fn new() -> Self {
@@ -271,6 +278,26 @@ impl Source for Online {
             bail!("the KEV catalog is empty");
         }
         Ok(list)
+    }
+
+    fn msrc(&self, month: &str) -> Result<Option<Value>> {
+        let url = format!("{MSRC}/{month}");
+        let r = self
+            .agent
+            .get(&url)
+            .header("Accept", "application/json")
+            .call();
+        match r {
+            Ok(mut r) => Ok(Some(
+                r.body_mut().with_config().limit(MAX_BODY).read_json()?,
+            )),
+            Err(ureq::Error::StatusCode(404)) => Ok(None),
+            Err(e) => Err(e).context(url),
+        }
+    }
+
+    fn sofa(&self) -> Result<Value> {
+        self.get(SOFA)
     }
 }
 
@@ -486,14 +513,15 @@ pub fn refresh(db: &Db, source: &dyn Source) -> Result<()> {
         let Some(report) = &device.report else {
             continue;
         };
-        if report.os != "linux" {
-            continue;
-        }
         let input = input_key(report);
         if !needs_check(&input, &device.vuln_input, device.vuln_ts) {
             continue;
         }
         let distro = report.distro.clone().unwrap_or_default();
+        if report.os != "linux" {
+            check_vendor(db, source, device.id, &report.os, &distro, &input)?;
+            continue;
+        }
         let Some(ecosystem) = ecosystem(&distro) else {
             let note = format!(
                 "not supported yet: OSV has no advisories for {}",
@@ -525,6 +553,37 @@ pub fn refresh(db: &Db, source: &dyn Source) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// Windows dan macOS: bandingkan versi sistem dengan rilis perbaikan dari vendor.
+fn check_vendor(
+    db: &Db,
+    source: &dyn Source,
+    device: i64,
+    os: &str,
+    distro: &Distro,
+    input: &str,
+) -> Result<()> {
+    if distro.version_id.is_empty() {
+        let note = "the agent did not report a system version; update the agent";
+        return db.save_vulns(device, None, note, input);
+    }
+    let (kev, has_kev) = kev(db, source)?;
+    let result = match os {
+        "windows" => vendor::windows(db, source, distro, &kev),
+        "macos" => vendor::macos(db, source, distro, &kev),
+        _ => return Ok(()),
+    };
+    match result {
+        Ok((mut vulns, mut note)) => {
+            sort(&mut vulns);
+            if note.is_empty() && !has_kev {
+                note = "the KEV catalog could not be downloaded yet".into();
+            }
+            db.save_vulns(device, Some(&vulns), &note, input)
+        }
+        Err(e) => db.save_vulns(device, None, &format!("failed: {e:#}"), input),
+    }
 }
 
 #[cfg(test)]
@@ -571,6 +630,14 @@ pub mod tests {
 
         fn kev(&self) -> Result<Vec<String>> {
             Ok(vec!["CVE-2024-6387".into()])
+        }
+
+        fn msrc(&self, _: &str) -> Result<Option<Value>> {
+            Ok(None)
+        }
+
+        fn sofa(&self) -> Result<Value> {
+            bail!("offline")
         }
     }
 

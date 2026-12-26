@@ -59,6 +59,16 @@ Cabut akses dengan `ronda-hub revoke server-web`; `ronda agent leave` menghapus 
 Hasil pemeriksaan, inventaris (termasuk daftar paket), hasil alat tambahan, dan 500 event terakhir
 (termasuk nama pengguna dan alamat IP dari log masuk). Semuanya hanya ke Hub milik Anda.
 
+## Kerentanan Windows dan macOS
+
+- **Windows:** Hub membandingkan build perangkat (misalnya `10.0.26100.4061`) dengan build perbaikan di
+  [Security Update Guide Microsoft](https://msrc.microsoft.com/update-guide) untuk 12 bulan terakhir.
+- **macOS:** Hub membandingkan versi dengan rilis keamanan Apple dari [SOFA](https://sofa.macadmins.io),
+  feed komunitas Mac Admins, dalam versi mayor yang sama.
+- Hanya sistem operasinya; aplikasi tidak dicocokkan. Hub cuma mengunduh data, tidak mengirim apa pun
+  tentang perangkat. Unduhan pertama dari Microsoft besar (puluhan MB per bulan data) dan bisa beberapa menit.
+- Agen lama tidak melaporkan versi sistem: perbarui agennya.
+
 ## Kerentanan paket Linux
 
 Hub mencocokkan paket sumber dan versinya dengan [OSV.dev](https://osv.dev), yang untuk distro
