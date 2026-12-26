@@ -12,7 +12,17 @@ ip link add v0 type veth peer name v1
 ip link set v1 netns klien
 ip addr add 192.0.2.1/24 dev v0 && ip link set v0 up
 ip netns exec klien sh -c 'ip addr add 192.0.2.2/24 dev v1; ip link set v1 up; ip link set lo up'
-(while :; do nc -l -p 2222 </dev/null >/dev/null 2>&1 || nc -l 2222 >/dev/null 2>&1; done) &
+(while :; do nc -l -p 2222 </dev/null || nc -l 2222; done) >/dev/null 2>&1 &
+server=$!
+# Proses latar dimatikan saat selesai; kalau tidak, pemanggil menunggu selamanya.
+cleanup() {
+    kill "$server" 2>/dev/null || true
+    pkill -f "nc -l" 2>/dev/null || true
+    pkill -f "nc 10.77.0.1" 2>/dev/null || true
+    ip netns del klien 2>/dev/null || true
+    ip link del wg-ronda 2>/dev/null || true
+}
+trap cleanup EXIT
 sleep 1
 
 k=$(wg genkey)
