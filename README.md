@@ -1,22 +1,42 @@
-# Moonronda
+<div align="center">
 
-![Ilustrasi ronda malam](crates/ronda-hub/src/ronda.svg)
+<img src="apps/desktop/public/logo.svg" alt="Logo Moonronda" width="104">
 
-Pemantau keamanan dan kondisi sistem untuk Linux, Windows, dan macOS, ditulis dengan Rust.
+# moonronda
+
+**Ronda malam untuk komputer dan server Anda.**<br>
+Pemantau keamanan untuk Linux, Windows, dan macOS, ditulis dengan Rust.
+
+[![CI](https://github.com/Nocturnailed-Community/Moonronda/actions/workflows/ci.yml/badge.svg)](https://github.com/Nocturnailed-Community/Moonronda/actions/workflows/ci.yml)
+[![Lisensi](https://img.shields.io/badge/lisensi-Apache--2.0-blue)](LICENSE)
+![Status](https://img.shields.io/badge/status-pratinjau-orange)
+
+[Pasang](#pasang-dari-sumber) · [Pemakaian](#pemakaian) · [Hub](docs/hub.md) · [Konsep](docs/konsep.md)
+
+<img src="docs/images/desktop.png" alt="Moonronda Desktop: halaman Ringkasan dengan data contoh" width="900">
+
+</div>
+
 Data tetap di perangkat atau Hub milik sendiri, tanpa telemetri. Moonronda **bukan antivirus**.
 
-Status: **v0.2**. Konsep lengkap ada di [docs/konsep.md](docs/konsep.md).
+| Bagian | Untuk |
+| --- | --- |
+| **Desktop** | Ringkasan dan rincian temuan, dengan kentongan saat ada temuan baru |
+| **CLI `ronda`** | Pemeriksaan, perbaikan dengan konfirmasi, integritas, inventaris, log |
+| **Daemon `rondad`** | Meronda di latar, mencatat ke riwayat berantai hash |
+| **Hub** | Dashboard banyak perangkat yang Anda host sendiri |
+| **`ronda mcp`** | Agen AI membaca temuan, hanya baca |
 
 ## Aplikasi desktop
 
-<img src="apps/desktop/public/logo.svg" alt="Logo Moonronda" width="96">
-
-Tauri + Vue, tampilan gelap dan terang: ringkasan, rincian tiap pemeriksaan, integritas, inventaris, dan riwayat.
-Selama terbuka, aplikasi meronda berkala dan membunyikan kentongan untuk temuan baru, iramanya berbeda
+Tauri + Vue, tampilan gelap dan terang: ringkasan, rincian tiap pemeriksaan, integritas, inventaris, riwayat, dan
+scan web. Selama terbuka, aplikasi meronda berkala dan membunyikan kentongan untuk temuan baru, iramanya berbeda
 tiap tingkat (kritis, tinggi, sedang, rendah). Bisa disenyapkan.
+
 **Asisten AI (opsional):** penyedia kompatibel OpenAI (bawaan `ai.nocturnailed.com`, juga OpenAI, Anthropic,
 Gemini, OpenCode, Ollama lokal, atau alamat sendiri). API key disimpan di brankas kredensial OS; data temuan
 ditampilkan dulu dan hanya dikirim saat Anda menekan Kirim.
+
 Aplikasi hanya membaca; perbaikan tetap dijalankan lewat `ronda fix`. Di Linux dibutuhkan WebKitGTK 4.1.
 
 ```sh
@@ -44,7 +64,7 @@ Cara memakai Hub ada di [docs/hub.md](docs/hub.md).
 
 ## Pasang dari paket rilis
 
-Unduh paket untuk sistem Anda dari halaman Releases, cocokkan dengan `SHA256SUMS`, ekstrak, lalu
+Belum ada rilis; untuk saat ini pasang dari sumber. Setelah terbit, unduh paket untuk sistem Anda dari halaman Releases, cocokkan dengan `SHA256SUMS`, ekstrak, lalu
 jalankan `sudo sh scripts/install.sh` (Linux, macOS) atau `scripts\install.ps1` (PowerShell
 administrator). Biner belum ditandatangani.
 
@@ -126,8 +146,8 @@ memperbaiki atau menjalankan perintah.
 
 ## Belum ada (roadmap)
 
-Kerentanan Windows dan macOS (MSRC, Apple), MCP lewat Hub, blocklist DNS, notifikasi,
-usulan perbaikan dan persetujuan, GUI Tauri, eBPF/ETW/Endpoint Security, firewall per aplikasi.
+Kerentanan Windows dan macOS (MSRC, Apple), MCP lewat Hub, blocklist DNS, notifikasi ke Telegram,
+usulan perbaikan dan persetujuan, eBPF/ETW/Endpoint Security, firewall per aplikasi.
 
 ## Lisensi
 

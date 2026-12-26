@@ -12,6 +12,8 @@ ip link add v0 type veth peer name v1
 ip link set v1 netns klien
 ip addr add 192.0.2.1/24 dev v0 && ip link set v0 up
 ip netns exec klien sh -c 'ip addr add 192.0.2.2/24 dev v1; ip link set v1 up; ip link set lo up'
+# Kunci klien ditaruh di /etc/wireguard: AppArmor Ubuntu baru melarang wg membaca /tmp.
+klien_key=/etc/wireguard/uji-klien.key
 (while :; do nc -l -p 2222 </dev/null || nc -l 2222; done) >/dev/null 2>&1 &
 server=$!
 # Proses latar dimatikan saat selesai; kalau tidak, pemanggil menunggu selamanya.
@@ -21,6 +23,7 @@ cleanup() {
     pkill -f "nc 10.77.0.1" 2>/dev/null || true
     ip netns del klien 2>/dev/null || true
     ip link del wg-ronda 2>/dev/null || true
+    rm -f "$klien_key"
 }
 trap cleanup EXIT
 sleep 1
@@ -36,8 +39,8 @@ run setup "$pub" 192.0.2.1 >/tmp/out
 run lock 2222 2>/dev/null && fail "mengunci sebelum klien tersambung" || pass "tolak kunci tanpa handshake"
 
 server_pub=$(sed -n 's/^PublicKey = //p' /tmp/out)
-ip netns exec klien sh -c "ip link add wg0 type wireguard && echo '$k' >/tmp/k &&
-  wg set wg0 private-key /tmp/k peer '$server_pub' endpoint 192.0.2.1:51820 allowed-ips 10.77.0.1/32 persistent-keepalive 1 &&
+ip netns exec klien sh -c "ip link add wg0 type wireguard && (umask 077; echo '$k' >$klien_key) &&
+  wg set wg0 private-key $klien_key peer '$server_pub' endpoint 192.0.2.1:51820 allowed-ips 10.77.0.1/32 persistent-keepalive 1 &&
   ip addr add 10.77.0.2/32 dev wg0 && ip link set wg0 up && ip route add 10.77.0.1/32 dev wg0"
 sleep 3
 reach 192.0.2.1 && pass "sebelum dikunci, alamat publik terbuka" || fail "server uji tidak terjangkau"
