@@ -1,6 +1,7 @@
 //! Pemeriksaan sebagai data: perintah tetap, penilaian, risiko, dan perbaikan.
 
 pub mod alerts;
+pub mod blocklist;
 pub mod deps;
 mod linux;
 mod macos;

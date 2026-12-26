@@ -47,6 +47,12 @@ ronda logs --hours 24    # security logs
 
 In the desktop app, press **▶ Check**, then click a finding for details. The app only reads.
 
+## Block malware domains
+
+`ronda dns block` (as administrator/root) downloads a list of known malware domains, shows how many there are, asks,
+and adds them to the hosts file. `ronda dns unblock` removes them; `ronda dns status` counts them. Use
+`--allow <name>` if a site you need is listed, and `--source` for your own list. Run it again to update.
+
 ## For developers
 
 ### Keep keys out of commits
