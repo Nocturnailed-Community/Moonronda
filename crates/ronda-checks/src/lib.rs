@@ -1,7 +1,10 @@
 //! Pemeriksaan sebagai data: perintah tetap, penilaian, risiko, dan perbaikan.
 
+pub mod deps;
 mod linux;
 mod macos;
+pub mod secrets;
+pub mod support;
 pub mod tools;
 pub mod webscan;
 mod windows;
