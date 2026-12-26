@@ -59,6 +59,18 @@ Cabut akses dengan `ronda-hub revoke server-web`; `ronda agent leave` menghapus 
 Hasil pemeriksaan, inventaris (termasuk daftar paket), hasil alat tambahan, dan 500 event terakhir
 (termasuk nama pengguna dan alamat IP dari log masuk). Semuanya hanya ke Hub milik Anda.
 
+## Agen AI (MCP)
+
+`ronda-hub mcp` adalah server MCP hanya-baca (stdio): daftar perangkat, temuan, kerentanan, dan event. Ia tidak
+membuka port jaringan; dari komputer Anda, jalankan lewat SSH:
+
+```sh
+claude mcp add --transport stdio moonronda-hub -- ssh root@hub ronda-hub --data /var/lib/moonronda-hub mcp
+```
+
+Data yang dibaca agen (nama perangkat, temuan, event dengan nama pengguna dan alamat IP) dikirim ke penyedia
+modelnya dan belum disensor.
+
 ## Kerentanan Windows dan macOS
 
 - **Windows:** Hub membandingkan build perangkat (misalnya `10.0.26100.4061`) dengan build perbaikan di
