@@ -33,6 +33,7 @@ Your data stays on your device or on your own Hub, with no telemetry. Moonronda 
 | **Inventory** | Packages, listening ports, VS Code/Chrome/Edge extensions, MCP servers, and AI agent hooks | **Inventory**, `ronda inventory` |
 | **Security logs** | sudo, SSH/RDP, failed logins, and new accounts from journald, Event Log, or Unified Log; repeated failed logins become an incident | `ronda logs` |
 | **History** | Changes and incidents in SQLite with a hash chain, so edits to old records can be detected | **History**, `ronda events`, `ronda verify` |
+| **DNS blocklist** | Blocks known malware domains (URLhaus) through the hosts file; reversible | `ronda dns` |
 | **Background patrol** | The `rondad` service (systemd, Windows Service, launchd) scans every 6 hours and watches files continuously | `rondad` |
 
 ### Developers
@@ -126,6 +127,20 @@ ronda events --limit 20          # history of changes and incidents
 ronda verify                     # check the history's hash chain
 ronda daemon findings            # results from rondad (also: ping, events, inventory, rescan)
 ```
+
+### Block malware domains
+
+```sh
+ronda dns block                  # download the list, ask, then add it to the hosts file (admin/root)
+ronda dns block --allow example.com --yes   # update without asking, keeping one name reachable
+ronda dns status
+ronda dns unblock                # remove everything Moonronda added
+```
+
+The default list is the [URLhaus hosts filter](https://gitlab.com/malware-filter/urlhaus-filter); run `ronda dns block`
+again to update it. Only Moonronda's marked section is changed, and every name points to `0.0.0.0`. It blocks exact
+names only, not subdomains or connections made straight to an IP address. Integrity monitoring will report the change
+to the hosts file.
 
 ### For developers
 
@@ -272,7 +287,7 @@ commands.
 
 ## Not there yet (roadmap)
 
-Vulnerabilities in Windows and macOS apps, a DNS blocklist, proposed fixes with approval,
+Vulnerabilities in Windows and macOS apps, proposed fixes with approval,
 eBPF/ETW/Endpoint Security, a per-application firewall.
 
 ## License

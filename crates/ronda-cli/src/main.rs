@@ -92,6 +92,11 @@ enum Cmd {
         #[command(subcommand)]
         action: NotifyCmd,
     },
+    /// Block known malware domains through the hosts file.
+    Dns {
+        #[command(subcommand)]
+        action: DnsCmd,
+    },
     /// Read-only MCP server (stdio) for AI agents.
     Mcp,
     /// Check the hash chain.
@@ -101,6 +106,26 @@ enum Cmd {
         #[arg(value_enum)]
         query: Query,
     },
+}
+
+#[derive(Subcommand)]
+enum DnsCmd {
+    /// Show how many names are blocked.
+    Status,
+    /// Download a list and block its names (needs admin/root). Run again to update.
+    Block {
+        /// An https:// address or a file, in hosts or one-name-per-line format.
+        #[arg(long, default_value = ronda_checks::blocklist::DEFAULT_SOURCE)]
+        source: String,
+        /// Names to keep reachable even if the list has them.
+        #[arg(long)]
+        allow: Vec<String>,
+        /// Change the hosts file without asking.
+        #[arg(long)]
+        yes: bool,
+    },
+    /// Remove every name Moonronda added.
+    Unblock,
 }
 
 #[derive(Subcommand)]
@@ -254,6 +279,7 @@ fn main() -> Result<()> {
             }
         }
         Cmd::Notify { action } => notify(action)?,
+        Cmd::Dns { action } => dns(action)?,
         Cmd::Mcp => mcp::serve(
             std::io::stdin().lock(),
             std::io::stdout().lock(),
@@ -279,6 +305,44 @@ fn main() -> Result<()> {
                 Response::Accepted => println!("Rescan scheduled."),
                 Response::Error(e) => bail!(e),
             }
+        }
+    }
+    Ok(())
+}
+
+fn dns(action: DnsCmd) -> Result<()> {
+    use ronda_checks::blocklist;
+    let path = blocklist::hosts_path();
+    let backup = ronda_daemon::data_dir().join("hosts.backup");
+    let write = |domains: &std::collections::BTreeSet<String>| {
+        blocklist::apply(&path, &backup, domains)
+            .map_err(|e| anyhow::anyhow!("{e} (run as admin/root)"))
+    };
+    match action {
+        DnsCmd::Status => {
+            let n = blocklist::blocked(&path).map_err(anyhow::Error::msg)?;
+            println!("{n} names blocked in {}.", path.display());
+        }
+        DnsCmd::Block { source, allow, yes } => {
+            let mut domains = blocklist::fetch(&source).map_err(anyhow::Error::msg)?;
+            for name in allow {
+                domains.remove(&name.to_ascii_lowercase());
+            }
+            println!(
+                "{} names from {source} will be blocked in {}.",
+                domains.len(),
+                path.display()
+            );
+            if !yes && !confirm()? {
+                println!("Skipped.");
+                return Ok(());
+            }
+            write(&domains)?;
+            println!("Done. The previous file is saved as {}.", backup.display());
+        }
+        DnsCmd::Unblock => {
+            write(&Default::default())?;
+            println!("Moonronda's names were removed from {}.", path.display());
         }
     }
     Ok(())
