@@ -47,6 +47,9 @@ const STYLE: &str = include_str!("style.css");
 const LOGO: &str = "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">\
 <path fill=\"currentColor\" d=\"M20.5 14.6A9 9 0 0 1 9.4 3.5a9 9 0 1 0 11.1 11.1Z\"/></svg>";
 
+/// Ilustrasi ronda malam; juga dipakai README.
+const BANNER: &str = include_str!("ronda.svg");
+
 fn page(status: u16, title: &str, body: &str) -> Response {
     let html = format!(
         "<!doctype html><html lang=\"id\"><head><meta charset=\"utf-8\">\
@@ -200,7 +203,7 @@ fn index(mut devices: Vec<Device>) -> Response {
         kev += kev_count(d);
     }
     let mut b = format!(
-        "<p class=\"dim\">{} perangkat, {up} online.</p><div class=\"stats\">{}{}{}{}</div>",
+        "<div class=\"banner\">{BANNER}</div><p class=\"dim\">{} perangkat, {up} online.</p><div class=\"stats\">{}{}{}{}</div>",
         devices.len(),
         stat("perangkat", devices.len(), ""),
         stat("offline", devices.len() - up, "warn"),

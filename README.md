@@ -1,5 +1,7 @@
 # Moonronda
 
+![Ilustrasi ronda malam](crates/ronda-hub/src/ronda.svg)
+
 Pemantau keamanan dan kondisi sistem untuk Linux, Windows, dan macOS, ditulis dengan Rust.
 Data tetap di perangkat atau Hub milik sendiri, tanpa telemetri. Moonronda **bukan antivirus**.
 
