@@ -5,6 +5,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod ai;
+mod osv;
+mod vps;
 
 use ronda_core::{Event, Finding, Item};
 use ronda_store::Store;
@@ -105,6 +107,22 @@ async fn web_scan(target: String) -> Result<Vec<Finding>, String> {
     blocking(move || ronda_checks::webscan::scan(&target)).await
 }
 
+#[tauri::command]
+async fn deps_list(dir: String) -> Result<osv::Project, String> {
+    blocking(move || osv::list(&dir)).await
+}
+
+/// Mengirim nama dan versi dependensi ke OSV.dev; tampilan memintanya setelah `deps_list`.
+#[tauri::command]
+async fn deps_check(dir: String) -> Result<osv::Report, String> {
+    blocking(move || osv::check(&dir)).await
+}
+
+#[tauri::command]
+async fn port_check(host: String) -> Result<Vec<vps::Port>, String> {
+    blocking(move || vps::check(&host)).await
+}
+
 fn finding(id: &str) -> Result<ronda_core::Finding, String> {
     ronda_checks::find(id)
         .map(ronda_checks::run_check)
@@ -137,7 +155,10 @@ fn main() {
             ai_models,
             ai_preview,
             ai_explain,
-            web_scan
+            web_scan,
+            deps_list,
+            deps_check,
+            port_check
         ])
         .run(tauri::generate_context!())
         .expect("gagal menjalankan Moonronda");
