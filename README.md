@@ -97,4 +97,4 @@ usulan perbaikan dan persetujuan, GUI Tauri, eBPF/ETW/Endpoint Security, firewal
 
 ## Lisensi
 
-Belum ditentukan.
+[Apache-2.0](LICENSE).

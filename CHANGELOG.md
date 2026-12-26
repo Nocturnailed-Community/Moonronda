@@ -2,6 +2,7 @@
 
 ## 0.2.0
 
+- Lisensi **Apache-2.0**.
 - **Moonronda Hub**: dashboard web, agen mTLS yang hanya membuka koneksi keluar, pendaftaran dan pencabutan perangkat.
 - **Kerentanan paket Linux** lewat OSV.dev dan CISA KEV (Ubuntu, Debian, Rocky Linux, AlmaLinux).
 - **Adapter Lynis dan OSV-Scanner**, mati secara bawaan.
