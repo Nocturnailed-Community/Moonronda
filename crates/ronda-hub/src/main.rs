@@ -2,6 +2,7 @@
 
 mod db;
 mod http;
+mod mcp;
 mod pki;
 mod server;
 mod vendor;
@@ -52,6 +53,8 @@ enum Cmd {
     Revoke { name: String },
     /// List devices.
     Devices,
+    /// Read-only MCP server (stdio) for AI agents: devices, findings, vulnerabilities, events.
+    Mcp,
     /// Create a new dashboard token.
     Token,
     /// Run the Hub.
@@ -128,6 +131,11 @@ fn main() -> Result<()> {
                 println!("{:<24} {:<16} {seen}", d.name, d.label);
             }
         }
+        Cmd::Mcp => mcp::serve(
+            &server::open(dir)?,
+            std::io::stdin().lock(),
+            std::io::stdout().lock(),
+        )?,
         Cmd::Token => print_token(&server::new_token(&server::open(dir)?)?),
         Cmd::Serve {
             agents,

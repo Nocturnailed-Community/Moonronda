@@ -52,6 +52,7 @@ Your data stays on your device or on your own Hub, with no telemetry. Moonronda 
 | **Notifications** | New findings and incidents to Telegram, Discord, or email | **Notifications**, `ronda notify` |
 | **Servers** | Keeps a list of VPSs, cloud VMs, physical servers, and managed services; checks common ports and prepares install and WireGuard commands | **Server** |
 | **Hub** | A self-hosted dashboard for many devices; agents connect outbound only over mutual TLS. Flags vulnerable Linux packages, Windows builds, and macOS versions | `ronda-hub`, `ronda agent` |
+| **Hub for AI agents** | A read-only MCP server over all devices on the Hub | `ronda-hub mcp` |
 | **Many VPSs** | Installs and enrolls the agent on several servers over your own SSH | `scripts/add-vps.sh` |
 | **WireGuard lock** | Makes SSH, panels, and databases reachable only through your WireGuard tunnel | `scripts/wg-protect.sh` |
 | **Extra tools** | Optional Lynis and OSV-Scanner adapters, off by default | `ronda tools` |
@@ -260,12 +261,18 @@ npm run tauri build    # installer for the current OS
 claude mcp add --transport stdio moonronda -- ronda mcp
 ```
 
+On a Hub, `ronda-hub mcp` answers for all devices. It opens no network port; from your own machine, run it through SSH:
+
+```sh
+claude mcp add --transport stdio moonronda-hub -- ssh root@hub ronda-hub --data /var/lib/moonronda-hub mcp
+```
+
 Data the agent reads is sent to its model provider and is not redacted yet. There is no tool to fix anything or run
 commands.
 
 ## Not there yet (roadmap)
 
-Vulnerabilities in Windows and macOS apps, MCP through the Hub, a DNS blocklist, proposed fixes with approval,
+Vulnerabilities in Windows and macOS apps, a DNS blocklist, proposed fixes with approval,
 eBPF/ETW/Endpoint Security, a per-application firewall.
 
 ## License
