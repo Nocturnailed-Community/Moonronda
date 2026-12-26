@@ -233,7 +233,7 @@ impl Source for Online {
             let body: Value = r.body_mut().with_config().limit(MAX_BODY).read_json()?;
             let results = array(&body["results"]);
             if results.len() != batch.len() {
-                bail!("jawaban OSV tidak lengkap");
+                bail!("incomplete OSV response");
             }
             for ((i, _), result) in batch.iter().zip(results) {
                 out[*i].extend(array(&result["vulns"]).iter().filter_map(|v| {
@@ -256,7 +256,7 @@ impl Source for Online {
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || "-_.:".contains(c))
         {
-            bail!("ID OSV tidak wajar");
+            bail!("unexpected OSV ID");
         }
         self.get(&format!("{OSV}/vulns/{id}"))
     }
@@ -268,7 +268,7 @@ impl Source for Online {
             .filter_map(|e| e["cveID"].as_str().map(String::from))
             .collect();
         if list.is_empty() {
-            bail!("katalog KEV kosong");
+            bail!("the KEV catalog is empty");
         }
         Ok(list)
     }
@@ -418,7 +418,7 @@ pub fn check(
     for ((package, installed), ids) in packages.iter().zip(&matches) {
         for (id, _) in ids {
             // Detail yang hilang berarti hasil tidak lengkap, bukan "tidak rentan".
-            let d = known.get(id).context("detail kerentanan hilang")?;
+            let d = known.get(id).context("vulnerability details are missing")?;
             if d.withdrawn {
                 continue;
             }
@@ -496,7 +496,7 @@ pub fn refresh(db: &Db, source: &dyn Source) -> Result<()> {
         let distro = report.distro.clone().unwrap_or_default();
         let Some(ecosystem) = ecosystem(&distro) else {
             let note = format!(
-                "belum didukung: OSV tidak punya advisory untuk {}",
+                "not supported yet: OSV has no advisories for {}",
                 distro.name
             );
             db.save_vulns(device.id, Some(&[]), &note, &input)?;
@@ -506,7 +506,7 @@ pub fn refresh(db: &Db, source: &dyn Source) -> Result<()> {
             db.save_vulns(
                 device.id,
                 None,
-                "agen tidak melaporkan daftar paket",
+                "the agent did not report a package list",
                 &input,
             )?;
             continue;
@@ -517,11 +517,11 @@ pub fn refresh(db: &Db, source: &dyn Source) -> Result<()> {
                 let note = if has_kev {
                     ""
                 } else {
-                    "katalog KEV belum bisa diunduh"
+                    "the KEV catalog could not be downloaded yet"
                 };
                 db.save_vulns(device.id, Some(&v), note, &input)?;
             }
-            Err(e) => db.save_vulns(device.id, None, &format!("gagal: {e:#}"), &input)?,
+            Err(e) => db.save_vulns(device.id, None, &format!("failed: {e:#}"), &input)?,
         }
     }
     Ok(())

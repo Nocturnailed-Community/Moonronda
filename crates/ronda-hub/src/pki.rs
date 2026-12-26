@@ -17,7 +17,7 @@ pub fn write_private(path: &Path, content: &str) -> Result<()> {
     std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
     let mut file = options
         .open(path)
-        .with_context(|| format!("tidak bisa membuat {}", path.display()))?;
+        .with_context(|| format!("cannot create {}", path.display()))?;
     std::io::Write::write_all(&mut file, content.as_bytes())?;
     Ok(())
 }
@@ -79,8 +79,8 @@ pub struct Issued {
 }
 
 pub fn issue(dir: &Path, name: &str) -> Result<Issued> {
-    let ca_key = std::fs::read_to_string(dir.join("ca-key.pem"))
-        .context("Hub belum dibuat: ronda-hub init")?;
+    let ca_key =
+        std::fs::read_to_string(dir.join("ca-key.pem")).context("no Hub yet: ronda-hub init")?;
     let (cert, key) = leaf(
         Vec::new(),
         name,

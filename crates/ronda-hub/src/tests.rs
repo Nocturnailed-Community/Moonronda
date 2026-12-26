@@ -69,7 +69,7 @@ fn ten_devices_report_to_one_dashboard() {
     assert_eq!(get(ca, &url, Some("salah")).0, 401);
     let (status, index) = get(ca, &url, Some(&token));
     assert_eq!(status, 200);
-    assert!(index.contains("10 perangkat, 10 online"), "{index}");
+    assert!(index.contains("10 devices, 10 online"), "{index}");
     assert!(index.contains("1 KEV"));
     let (_, page) = get(ca, &format!("{url}/device/server-3"), Some(&token));
     assert!(page.contains("CVE-2024-6387") && page.contains("techniques/T1190/"));
@@ -104,7 +104,7 @@ fn ten_devices_report_to_one_dashboard() {
     assert!(ronda_agent::send(&bundles[0], &Default::default()).is_err());
     ronda_agent::send(&bundles[1], &vuln::tests::report()).unwrap();
     let (_, index) = get(ca, &url, Some(&token));
-    assert!(index.contains("9 perangkat"));
+    assert!(index.contains("9 devices"));
     let _ = std::fs::remove_dir_all(dir);
 }
 

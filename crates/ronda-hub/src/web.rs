@@ -47,17 +47,17 @@ const STYLE: &str = include_str!("style.css");
 const LOGO: &str = "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">\
 <path fill=\"currentColor\" d=\"M20.5 14.6A9 9 0 0 1 9.4 3.5a9 9 0 1 0 11.1 11.1Z\"/></svg>";
 
-/// Ilustrasi ronda malam; juga dipakai README.
+/// Night patrol illustration; also used by the README.
 const BANNER: &str = include_str!("ronda.svg");
 
 fn page(status: u16, title: &str, body: &str) -> Response {
     let html = format!(
-        "<!doctype html><html lang=\"id\"><head><meta charset=\"utf-8\">\
+        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">\
 <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\
 <meta http-equiv=\"refresh\" content=\"60\"><title>{title} · Moonronda Hub</title>\
 <style>{STYLE}</style></head><body>\
 <header><a class=\"brand\" href=\"/\">{LOGO}<span>Moonronda <em>Hub</em></span></a>\
-<span class=\"dim\">diperbarui tiap menit · hanya baca</span></header>\
+<span class=\"dim\">updated every minute · read-only</span></header>\
 <main><h1>{title}</h1>{body}</main></body></html>"
     );
     Response {
@@ -102,10 +102,10 @@ fn technique_links(ids: &[String]) -> String {
 fn ago(ts: u64) -> String {
     let s = now().saturating_sub(ts);
     match s {
-        0..=119 => format!("{s} detik lalu"),
-        120..=7199 => format!("{} menit lalu", s / 60),
-        7200..=172_799 => format!("{} jam lalu", s / 3600),
-        _ => format!("{} hari lalu", s / 86400),
+        0..=119 => format!("{s} seconds ago"),
+        120..=7199 => format!("{} minutes ago", s / 60),
+        7200..=172_799 => format!("{} hours ago", s / 3600),
+        _ => format!("{} days ago", s / 86400),
     }
 }
 
@@ -152,11 +152,11 @@ fn system(r: &Report) -> &str {
 
 fn vuln_cell(d: &Device) -> String {
     if d.report.as_ref().is_some_and(|r| r.os != "linux") {
-        return "<span class=\"dim\">bukan Linux</span>".into();
+        return "<span class=\"dim\">not Linux</span>".into();
     }
     if d.vuln_ts.is_none() {
         let why = if d.vuln_note.is_empty() {
-            "belum diperiksa"
+            "not checked yet"
         } else {
             &d.vuln_note
         };
@@ -173,7 +173,7 @@ fn vuln_cell(d: &Device) -> String {
     }
     let kev = kev_count(d);
     format!(
-        "{} {} CVE <span class=\"dim\">({} ada perbaikan)</span>{note}",
+        "{} {} CVE <span class=\"dim\">({} with a fix)</span>{note}",
         badge(if kev > 0 { "bad" } else { "mute" }, &format!("{kev} KEV")),
         d.vulns.len(),
         d.vulns.iter().filter(|v| v.fixed.is_some()).count()
@@ -203,25 +203,25 @@ fn index(mut devices: Vec<Device>) -> Response {
         kev += kev_count(d);
     }
     let mut b = format!(
-        "<div class=\"banner\">{BANNER}</div><p class=\"dim\">{} perangkat, {up} online.</p><div class=\"stats\">{}{}{}{}</div>",
+        "<div class=\"banner\">{BANNER}</div><p class=\"dim\">{} devices, {up} online.</p><div class=\"stats\">{}{}{}{}</div>",
         devices.len(),
-        stat("perangkat", devices.len(), ""),
+        stat("devices", devices.len(), ""),
         stat("offline", devices.len() - up, "warn"),
-        stat("gagal kritis + tinggi", urgent, "bad"),
-        stat("CVE dieksploitasi (KEV)", kev, "bad"),
+        stat("critical + high failures", urgent, "bad"),
+        stat("exploited CVEs (KEV)", kev, "bad"),
     );
     if devices.is_empty() {
-        b.push_str("<div class=\"card empty\">Belum ada perangkat. Daftarkan dengan <code>ronda-hub enroll &lt;nama&gt;</code>.</div>");
-        return page(200, "Perangkat", &b);
+        b.push_str("<div class=\"card empty\">No devices yet. Add one with <code>ronda-hub enroll &lt;name&gt;</code>.</div>");
+        return page(200, "Devices", &b);
     }
     b.push_str(
-        "<div class=\"card scroll\"><table><tr><th>Perangkat</th><th>Sistem</th><th>Status</th>\
-<th>Pemeriksaan gagal</th><th>Kerentanan paket</th></tr>",
+        "<div class=\"card scroll\"><table><tr><th>Device</th><th>System</th><th>Status</th>\
+<th>Failed checks</th><th>Package vulnerabilities</th></tr>",
     );
     for d in &devices {
         let os = d.report.as_ref().map_or("", system);
         let status = match d.last_seen {
-            None => badge("warn", "belum pernah melapor"),
+            None => badge("warn", "never reported"),
             Some(t) => {
                 let state = if online(d) {
                     badge("ok", "online")
@@ -237,12 +237,12 @@ fn index(mut devices: Vec<Device>) -> Response {
                 let tone = |n: usize, class| if n == 0 { "mute" } else { class };
                 format!(
                     "{} {} {}",
-                    badge(tone(c, "bad"), &format!("{c} kritis")),
-                    badge(tone(h, "high"), &format!("{h} tinggi")),
-                    badge("mute", &format!("{o} lain")),
+                    badge(tone(c, "bad"), &format!("{c} critical")),
+                    badge(tone(h, "high"), &format!("{h} high")),
+                    badge("mute", &format!("{o} other")),
                 )
             }
-            _ => badge("warn", "belum ada hasil"),
+            _ => badge("warn", "no results yet"),
         };
         let label = if d.label.is_empty() {
             String::new()
@@ -258,15 +258,15 @@ fn index(mut devices: Vec<Device>) -> Response {
         );
     }
     b.push_str("</table></div>");
-    page(200, "Perangkat", &b)
+    page(200, "Devices", &b)
 }
 
 fn severity(s: Severity) -> &'static str {
     match s {
-        Severity::Low => "rendah",
-        Severity::Medium => "sedang",
-        Severity::High => "tinggi",
-        Severity::Critical => "kritis",
+        Severity::Low => "low",
+        Severity::Medium => "medium",
+        Severity::High => "high",
+        Severity::Critical => "critical",
     }
 }
 
@@ -277,7 +277,7 @@ fn findings_table(b: &mut String, findings: &[Finding]) {
         .collect();
     rows.sort_by_key(|f| (f.status != Status::Fail, std::cmp::Reverse(f.severity)));
     if rows.is_empty() {
-        b.push_str("<div class=\"card empty\">Tidak ada yang gagal.</div>");
+        b.push_str("<div class=\"card empty\">Nothing failed.</div>");
         return;
     }
     b.push_str("<div class=\"card\">");
@@ -291,7 +291,7 @@ fn findings_table(b: &mut String, findings: &[Finding]) {
             };
             badge(class, severity(f.severity))
         } else {
-            badge("mute", "? tidak diketahui")
+            badge("mute", "? unknown")
         };
         let _ = write!(
             b,
@@ -304,12 +304,12 @@ fn findings_table(b: &mut String, findings: &[Finding]) {
             let _ = write!(b, "<p>{}</p>", esc(&f.risk));
         }
         if !f.evidence.is_empty() {
-            let _ = write!(b, "<p class=\"dim\">Bukti: {}</p>", esc(&f.evidence));
+            let _ = write!(b, "<p class=\"dim\">Evidence: {}</p>", esc(&f.evidence));
         }
         if let Some(fix) = &f.fix {
             let _ = write!(
                 b,
-                "<details><summary>Perintah perbaikan</summary><pre>{}</pre></details>",
+                "<details><summary>Fix command</summary><pre>{}</pre></details>",
                 esc(fix)
             );
         }
@@ -321,11 +321,11 @@ fn findings_table(b: &mut String, findings: &[Finding]) {
 fn device(d: &Device, events: &[Event]) -> Response {
     let mut b = String::new();
     let Some(r) = &d.report else {
-        return page(200, &esc(&d.name), "<p>Belum pernah melapor.</p>");
+        return page(200, &esc(&d.name), "<p>Never reported.</p>");
     };
     let _ = write!(
         b,
-        "<p class=\"dim\">Host <b>{}</b> · {} · agen {} · laporan {} {}</p>",
+        "<p class=\"dim\">Host <b>{}</b> · {} · agent {} · reported {} {}</p>",
         esc(&r.hostname),
         esc(system(r)),
         esc(&r.agent_version),
@@ -333,31 +333,31 @@ fn device(d: &Device, events: &[Event]) -> Response {
         if online(d) {
             badge("ok", "online")
         } else {
-            badge("bad", "offline, data bisa basi")
+            badge("bad", "offline, data may be stale")
         }
     );
     let [c, h, o] = failures(&all_findings(r));
     let _ = write!(
         b,
         "<div class=\"stats\">{}{}{}{}{}</div>\
-<nav><a href=\"#periksa\">Pemeriksaan</a><a href=\"#cve\">Kerentanan</a><a href=\"#alat\">Alat</a>\
-<a href=\"#event\">Event</a><a href=\"#inventaris\">Inventaris</a></nav>",
-        stat("kritis", c, "bad"),
-        stat("tinggi", h, "high"),
-        stat("lain", o, "warn"),
+<nav><a href=\"#checks\">Checks</a><a href=\"#cve\">Vulnerabilities</a><a href=\"#tools\">Tools</a>\
+<a href=\"#events\">Events</a><a href=\"#inventory\">Inventory</a></nav>",
+        stat("critical", c, "bad"),
+        stat("high", h, "high"),
+        stat("other", o, "warn"),
         stat("CVE", d.vulns.len(), "warn"),
         stat("KEV", kev_count(d), "bad"),
     );
-    b.push_str("<h2 id=\"periksa\">Pemeriksaan</h2>");
+    b.push_str("<h2 id=\"checks\">Checks</h2>");
     match &r.findings {
         Some(f) => findings_table(&mut b, f),
-        None => b.push_str("<p class=\"warn\">Pemeriksaan pertama belum selesai.</p>"),
+        None => b.push_str("<p class=\"warn\">The first check has not finished.</p>"),
     }
 
-    b.push_str("<h2 id=\"cve\">Kerentanan paket</h2>");
+    b.push_str("<h2 id=\"cve\">Package vulnerabilities</h2>");
     let _ = write!(b, "<p>{}</p>", vuln_cell(d));
     if !d.vulns.is_empty() {
-        b.push_str("<div class=\"card scroll\"><table><tr><th>CVE</th><th>Paket sumber</th><th>Terpasang</th><th>Diperbaiki di</th><th>CVSS / distro</th><th>ATT&amp;CK</th></tr>");
+        b.push_str("<div class=\"card scroll\"><table><tr><th>CVE</th><th>Source package</th><th>Installed</th><th>Fixed in</th><th>CVSS / distro</th><th>ATT&amp;CK</th></tr>");
         for v in d.vulns.iter().take(MAX_VULN_ROWS) {
             let _ = write!(
                 b,
@@ -367,7 +367,7 @@ fn device(d: &Device, events: &[Event]) -> Response {
                 if v.kev { " <span class=\"badge bad\">KEV</span>" } else { "" },
                 esc(&v.package),
                 esc(&v.installed),
-                esc(v.fixed.as_deref().unwrap_or("belum ada")),
+                esc(v.fixed.as_deref().unwrap_or("none yet")),
                 v.cvss.map_or_else(|| "-".into(), |s| format!("{s:.1}")),
                 esc(v.priority.as_deref().unwrap_or("")),
                 technique_links(&v.attack),
@@ -375,30 +375,26 @@ fn device(d: &Device, events: &[Event]) -> Response {
         }
         b.push_str("</table></div>");
         if d.vulns.len() > MAX_VULN_ROWS {
-            let _ = write!(
-                b,
-                "<p>Ditampilkan {MAX_VULN_ROWS} dari {}.</p>",
-                d.vulns.len()
-            );
+            let _ = write!(b, "<p>Showing {MAX_VULN_ROWS} of {}.</p>", d.vulns.len());
         }
     }
 
-    b.push_str("<h2 id=\"alat\">Alat tambahan</h2>");
+    b.push_str("<h2 id=\"tools\">Extra tools</h2>");
     if r.tools.runs.is_empty() {
-        b.push_str("<p class=\"dim\">Tidak ada alat yang diaktifkan di perangkat ini.</p>");
+        b.push_str("<p class=\"dim\">No tool is enabled on this device.</p>");
     } else {
         for run in &r.tools.runs {
             let result = if run.error.is_empty() {
-                "selesai".to_string()
+                "done".to_string()
             } else {
-                format!("<span class=\"warn\">gagal: {}</span>", esc(&run.error))
+                format!("<span class=\"warn\">failed: {}</span>", esc(&run.error))
             };
             let _ = write!(b, "<p>{} · {} · {result}</p>", esc(&run.tool), ago(run.ts));
         }
         findings_table(&mut b, &r.tools.findings);
     }
 
-    b.push_str("<h2 id=\"event\">Event terbaru</h2><div class=\"card scroll\"><table><tr><th>Kapan</th><th>Jenis</th><th>ATT&amp;CK</th><th>Pesan</th></tr>");
+    b.push_str("<h2 id=\"events\">Recent events</h2><div class=\"card scroll\"><table><tr><th>When</th><th>Type</th><th>ATT&amp;CK</th><th>Message</th></tr>");
     for e in events {
         let technique: Vec<_> = e.attack.clone().into_iter().collect();
         let _ = write!(
@@ -410,8 +406,12 @@ fn device(d: &Device, events: &[Event]) -> Response {
             esc(&e.message)
         );
     }
-    b.push_str("</table></div><h2 id=\"inventaris\">Inventaris</h2>");
-    let _ = write!(b, "<p class=\"dim\">{} paket distro.</p>", r.packages.len());
+    b.push_str("</table></div><h2 id=\"inventory\">Inventory</h2>");
+    let _ = write!(
+        b,
+        "<p class=\"dim\">{} distro packages.</p>",
+        r.packages.len()
+    );
     let mut groups: std::collections::BTreeMap<&str, Vec<_>> = Default::default();
     for i in &r.inventory {
         groups.entry(&i.category).or_default().push(i);
@@ -419,7 +419,7 @@ fn device(d: &Device, events: &[Event]) -> Response {
     for (category, items) in groups {
         let _ = write!(
             b,
-            "<details class=\"card\"><summary>{} <span class=\"badge mute\">{}</span></summary><div class=\"scroll\"><table><tr><th>Nama</th><th>Versi</th></tr>",
+            "<details class=\"card\"><summary>{} <span class=\"badge mute\">{}</span></summary><div class=\"scroll\"><table><tr><th>Name</th><th>Version</th></tr>",
             esc(category),
             items.len()
         );
@@ -438,7 +438,7 @@ fn device(d: &Device, events: &[Event]) -> Response {
 
 pub fn handle(db: &Db, token_hash: &str, request: &Request) -> Result<Response> {
     if !authorized(request.authorization.as_deref(), token_hash) {
-        let mut r = Response::text(401, "Perlu masuk.");
+        let mut r = Response::text(401, "Sign in required.");
         r.headers.push((
             "WWW-Authenticate",
             "Basic realm=\"Moonronda Hub\", charset=\"UTF-8\"",
@@ -446,7 +446,7 @@ pub fn handle(db: &Db, token_hash: &str, request: &Request) -> Result<Response> 
         return Ok(r);
     }
     if request.method != "GET" {
-        return Ok(Response::text(405, "Dashboard hanya untuk membaca."));
+        return Ok(Response::text(405, "The dashboard is read-only."));
     }
     let mut devices = db.devices()?;
     if request.path == "/" {
@@ -461,7 +461,7 @@ pub fn handle(db: &Db, token_hash: &str, request: &Request) -> Result<Response> 
             let d = devices.swap_remove(i);
             device(&d, &db.events(d.id, 100)?)
         }
-        None => page(404, "Tidak ditemukan", ""),
+        None => page(404, "Not found", ""),
     })
 }
 
@@ -501,7 +501,7 @@ mod tests {
             title: title.into(),
             status,
             severity,
-            risk: "Contoh penjelasan risiko untuk pratinjau.".into(),
+            risk: "Sample risk explanation for the preview.".into(),
             evidence: "yes".into(),
             attack: vec!["T1110".into()],
             attack_version: "v20".into(),
@@ -521,28 +521,28 @@ mod tests {
                     vec![
                         finding(
                             "ssh-root-login",
-                            "Login root lewat SSH dibatasi",
+                            "Root login over SSH is restricted",
                             Severity::Critical,
                             Status::Fail,
                             Some("echo 'PermitRootLogin no'"),
                         ),
                         finding(
                             "firewall",
-                            "Firewall aktif",
+                            "Firewall is on",
                             Severity::High,
                             Status::Fail,
                             None,
                         ),
                         finding(
                             "x11",
-                            "Penerusan X11 mati",
+                            "X11 forwarding is off",
                             Severity::Low,
                             Status::Fail,
                             None,
                         ),
                         finding(
                             "bitlocker",
-                            "Disk terenkripsi",
+                            "Disk is encrypted",
                             Severity::Medium,
                             Status::Unknown,
                             None,
@@ -579,10 +579,10 @@ mod tests {
         };
         let devices = || {
             vec![
-                device(1, "server-web", "produksi", "linux", 40, true),
-                device(2, "pc-kasir", "toko", "windows", 90, false),
-                device(3, "mac-desain", "kantor", "macos", 7200, false),
-                device(4, "db-utama", "produksi", "linux", 30, false),
+                device(1, "server-web", "production", "linux", 40, true),
+                device(2, "pos-terminal", "store", "windows", 90, false),
+                device(3, "design-mac", "office", "macos", 7200, false),
+                device(4, "main-db", "production", "linux", 30, false),
             ]
         };
         let events = [Event::new(

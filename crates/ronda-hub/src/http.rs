@@ -79,14 +79,14 @@ pub fn read_request(stream: &mut impl Read, max_body: usize) -> Result<Request> 
     loop {
         let n = stream.read(&mut chunk)?;
         if n == 0 {
-            bail!("koneksi ditutup");
+            bail!("connection closed");
         }
         data.extend_from_slice(&chunk[..n]);
         let mut headers = [httparse::EMPTY_HEADER; 64];
         let mut parsed = httparse::Request::new(&mut headers);
         let httparse::Status::Complete(head) = parsed.parse(&data)? else {
             if data.len() > MAX_HEAD {
-                bail!("header terlalu besar");
+                bail!("headers too large");
             }
             continue;
         };
@@ -98,18 +98,18 @@ pub fn read_request(stream: &mut impl Read, max_body: usize) -> Result<Request> 
                 .and_then(|h| std::str::from_utf8(h.value).ok())
         };
         if header("transfer-encoding").is_some() {
-            bail!("transfer-encoding tidak didukung");
+            bail!("transfer-encoding is not supported");
         }
         let length: usize = header("content-length")
             .map(str::parse)
             .transpose()?
             .unwrap_or(0);
         if length > max_body {
-            bail!("badan permintaan terlalu besar");
+            bail!("request body too large");
         }
         let mut request = Request {
-            method: parsed.method.context("tanpa method")?.to_string(),
-            path: parsed.path.context("tanpa path")?.to_string(),
+            method: parsed.method.context("missing method")?.to_string(),
+            path: parsed.path.context("missing path")?.to_string(),
             authorization: header("authorization").map(String::from),
             body: data.split_off(head),
         };

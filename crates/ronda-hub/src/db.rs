@@ -134,7 +134,7 @@ impl Db {
             let (mut d, report, vulns) = row?;
             d.report = report.map(|s| serde_json::from_str(&s)).transpose()?;
             if let Some(s) = vulns {
-                d.vulns = serde_json::from_str(&s).context("data kerentanan rusak")?;
+                d.vulns = serde_json::from_str(&s).context("vulnerability data is corrupt")?;
             }
             Ok(d)
         })

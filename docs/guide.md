@@ -3,7 +3,6 @@
 Moonronda checks the security and health of a computer or server. It is **not an antivirus**, and a "passed" result
 only means that one check passed.
 
-The desktop app and this guide are in English. The `ronda` command and the Hub dashboard are still partly in Indonesian.
 
 - [Install](#install)
 - [Everyday use](#everyday-use)
@@ -41,10 +40,10 @@ ronda logs --hours 24    # security logs
 
 | Desktop status | In the terminal | Meaning |
 | --- | --- | --- |
-| Passed | LULUS | That check passed |
-| Failed | GAGAL | Needs attention; see the risk and fix command |
+| Passed | PASS | That check passed |
+| Failed | FAIL | Needs attention; see the risk and fix command |
 | Unknown | ? | Could not be read, often because you are not administrator/root |
-| Skipped | LEWAT | Does not apply to this device |
+| Skipped | SKIP | Does not apply to this device |
 
 In the desktop app, press **▶ Check**, then click a finding for details. The app only reads.
 

@@ -129,7 +129,7 @@ pub const CHECKS: &[Check] = &[
         title: "Sudo always asks for a password",
         severity: Medium,
         probe: Probe::Sh(
-            "[ -e /etc/sudoers ] || exit 3; [ -r /etc/sudoers ] || { echo 'butuh root' >&2; exit 1; }; \
+            "[ -e /etc/sudoers ] || exit 3; [ -r /etc/sudoers ] || { echo 'root is required' >&2; exit 1; }; \
              grep -rhE '^[^#]*NOPASSWD' /etc/sudoers /etc/sudoers.d 2>/dev/null || true",
         ),
         expect: Expect::Empty,
@@ -140,7 +140,7 @@ pub const CHECKS: &[Check] = &[
     },
     Check {
         id: "disk-encryption",
-        title: "Disk terenkripsi (LUKS)",
+        title: "Disk is encrypted (LUKS)",
         severity: Medium,
         probe: Probe::Sh(
             "systemd-detect-virt --quiet --container 2>/dev/null && exit 3; t=$(lsblk -rno TYPE) || exit 1; \
@@ -187,7 +187,7 @@ pub const CHECKS: &[Check] = &[
     },
     Check {
         id: "auto-updates",
-        title: "Pembaruan keamanan otomatis",
+        title: "Automatic security updates are on",
         severity: Medium,
         probe: Probe::Sh(
             "if command -v apt-config >/dev/null; then \
@@ -197,7 +197,7 @@ pub const CHECKS: &[Check] = &[
              systemctl is-enabled --quiet $u 2>/dev/null && { echo yes; exit 0; }; done; echo no; else exit 3; fi",
         ),
         expect: Expect::OneOf(&["yes"]),
-        risk: "Patch keamanan menunggu tindakan manual.",
+        risk: "Security patches wait for manual action.",
         attack: &["T1068"],
         fix: None,
         disrupts_access: false,
@@ -239,7 +239,7 @@ pub const CHECKS: &[Check] = &[
         id: "empty-password-accounts",
         title: "No account has an empty password",
         severity: Critical,
-        probe: Probe::Sh("[ -r /etc/shadow ] || { echo 'butuh root' >&2; exit 1; }; awk -F: '$2==\"\"{print $1}' /etc/shadow"),
+        probe: Probe::Sh("[ -r /etc/shadow ] || { echo 'root is required' >&2; exit 1; }; awk -F: '$2==\"\"{print $1}' /etc/shadow"),
         expect: Expect::Empty,
         risk: "Anyone can use the account.",
         attack: &["T1078.003"],
@@ -261,7 +261,7 @@ pub const CHECKS: &[Check] = &[
         fix: None,
         disrupts_access: false,
     },
-    sysctl!("aslr", "ASLR penuh", "kernel/randomize_va_space", "kernel.randomize_va_space", "2",
+    sysctl!("aslr", "ASLR is fully on", "kernel/randomize_va_space", "kernel.randomize_va_space", "2",
         "Memory exploitation becomes easier."),
     sysctl!("syncookies", "TCP SYN cookies are on", "net/ipv4/tcp_syncookies", "net.ipv4.tcp_syncookies", "1",
         "Vulnerable to SYN floods."),

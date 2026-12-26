@@ -169,7 +169,7 @@ pub fn packages() -> Vec<Package> {
 fn sudo_message(msg: &str) -> Option<String> {
     let user = msg.split(" : ").next()?.trim();
     let cmd = msg.split("COMMAND=").nth(1)?.split_whitespace().next()?;
-    Some(format!("{user} menjalankan sudo {cmd}"))
+    Some(format!("{user} ran sudo {cmd}"))
 }
 
 pub fn classify(ident: &str, msg: &str) -> Option<(&'static str, String, Option<&'static str>)> {
@@ -244,7 +244,7 @@ mod tests {
         let line = r#"{"SYSLOG_IDENTIFIER":"sudo","__REALTIME_TIMESTAMP":"5000000","MESSAGE":"  budi : TTY=pts/0 ; PWD=/ ; USER=root ; COMMAND=/usr/bin/mysql -prahasia"}"#;
         let e = &parse_journal(line)[0];
         assert_eq!((e.ts, e.kind.as_str()), (5, "sudo"));
-        assert_eq!(e.message, "budi menjalankan sudo /usr/bin/mysql");
+        assert_eq!(e.message, "budi ran sudo /usr/bin/mysql");
     }
 
     #[test]

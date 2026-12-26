@@ -157,7 +157,7 @@ mod tests {
     #[test]
     fn catalogs_are_well_formed() {
         for list in [linux::CHECKS, windows::CHECKS, macos::CHECKS] {
-            assert!(list.len() >= 20, "hanya {}", list.len());
+            assert!(list.len() >= 20, "only {}", list.len());
             let mut ids: Vec<_> = list.iter().map(|c| c.id).collect();
             ids.sort_unstable();
             ids.dedup();

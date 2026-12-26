@@ -39,8 +39,8 @@ pub fn load(data_dir: &Path) -> Result<Option<Bundle>> {
 /// Simpan berkas pendaftaran. `elevated` di Windows membatasi ACL ke SYSTEM dan Administrators.
 pub fn join(data_dir: &Path, bundle: &Path, elevated: bool) -> Result<Bundle> {
     let text = std::fs::read_to_string(bundle)
-        .with_context(|| format!("tidak bisa membaca {}", bundle.display()))?;
-    let b: Bundle = serde_json::from_str(&text).context("berkas pendaftaran tidak valid")?;
+        .with_context(|| format!("cannot read {}", bundle.display()))?;
+    let b: Bundle = serde_json::from_str(&text).context("invalid enrollment file")?;
     client(&b)?;
     std::fs::create_dir_all(data_dir)?;
     let target = path(data_dir);
@@ -61,14 +61,14 @@ pub fn join(data_dir: &Path, bundle: &Path, elevated: bool) -> Result<Bundle> {
         ];
         if let Err(e) = exec::stdout("icacls", &acl) {
             let _ = std::fs::remove_file(&target);
-            bail!("gagal membatasi akses berkas kunci: {e}");
+            bail!("could not restrict access to the key file: {e}");
         }
     }
     Ok(b)
 }
 
 pub fn leave(data_dir: &Path) -> Result<()> {
-    std::fs::remove_file(path(data_dir)).context("perangkat belum bergabung ke Hub")
+    std::fs::remove_file(path(data_dir)).context("this device has not joined a Hub")
 }
 
 pub fn hostname() -> String {
@@ -109,10 +109,11 @@ pub fn report(data_dir: &Path) -> Result<Report> {
 
 fn client(b: &Bundle) -> Result<ureq::Agent> {
     if !b.hub.starts_with("https://") {
-        bail!("alamat Hub harus https://");
+        bail!("the Hub address must be https://");
     }
-    let pem = |s: &str| Certificate::from_pem(s.as_bytes()).map_err(|e| anyhow!("sertifikat: {e}"));
-    let key = PrivateKey::from_pem(b.key.as_bytes()).map_err(|e| anyhow!("kunci: {e}"))?;
+    let pem =
+        |s: &str| Certificate::from_pem(s.as_bytes()).map_err(|e| anyhow!("certificate: {e}"));
+    let key = PrivateKey::from_pem(b.key.as_bytes()).map_err(|e| anyhow!("key: {e}"))?;
     let tls = TlsConfig::builder()
         // Hanya CA milik Hub yang dipercaya, bukan CA publik.
         .root_certs(RootCerts::new_with_certs(&[pem(&b.ca)?]))
@@ -134,6 +135,6 @@ pub fn send(b: &Bundle, report: &Report) -> Result<()> {
     client(b)?
         .post(&url)
         .send_json(report)
-        .with_context(|| format!("gagal mengirim ke {}", b.hub))?;
+        .with_context(|| format!("could not send to {}", b.hub))?;
     Ok(())
 }
