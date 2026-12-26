@@ -54,6 +54,13 @@ enum Cmd {
         #[arg(long, default_value_t = 50)]
         limit: u32,
     },
+    /// Hubungkan perangkat ke Moonronda Hub.
+    Agent {
+        #[command(subcommand)]
+        action: AgentCmd,
+    },
+    /// Jalankan alat tambahan (Lynis, OSV-Scanner) yang diaktifkan di tools.json.
+    Tools,
     /// Periksa keutuhan rantai hash.
     Verify,
     /// Tanya daemon rondad.
@@ -61,6 +68,16 @@ enum Cmd {
         #[arg(value_enum)]
         query: Query,
     },
+}
+
+#[derive(Subcommand)]
+enum AgentCmd {
+    /// Simpan berkas pendaftaran dari `ronda-hub enroll`.
+    Join { bundle: std::path::PathBuf },
+    /// Periksa sekarang dan kirim laporan ke Hub.
+    Send,
+    /// Berhenti mengirim laporan dan hapus kunci perangkat.
+    Leave,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -99,6 +116,26 @@ fn main() -> Result<()> {
             print_events(&ronda_daemon::logs(hours)?, json)?
         }
         Cmd::Events { limit } => print_events(&store()?.recent(limit)?, json)?,
+        Cmd::Agent { action } => agent(action)?,
+        Cmd::Tools => {
+            let results = ronda_daemon::run_tools(&ronda_daemon::data_dir())?;
+            if results.runs.is_empty() {
+                eprintln!(
+                    "Tidak ada alat yang aktif. Buat {} (lihat docs/hub.md).",
+                    ronda_daemon::data_dir().join("tools.json").display()
+                );
+            }
+            print_findings(&results.findings, json)?;
+            let failed: Vec<_> = results
+                .runs
+                .iter()
+                .filter(|r| !r.error.is_empty())
+                .map(|r| format!("{}: {}", r.tool, clean(&r.error)))
+                .collect();
+            if !failed.is_empty() {
+                bail!(failed.join("; "));
+            }
+        }
         Cmd::Verify => match store()?.verify()? {
             Ok(n) => println!("Rantai utuh: {n} event."),
             Err(at) => bail!("rantai rusak mulai event ke-{at}"),
@@ -119,6 +156,41 @@ fn main() -> Result<()> {
                 Response::Accepted => println!("Pemeriksaan ulang dijadwalkan."),
                 Response::Error(e) => bail!(e),
             }
+        }
+    }
+    Ok(())
+}
+
+fn agent(action: AgentCmd) -> Result<()> {
+    let dir = ronda_daemon::data_dir();
+    let elevated = ronda_daemon::is_elevated();
+    if !elevated {
+        eprintln!(
+            "Catatan: rondad memakai data root/Administrator; jalankan perintah ini sebagai admin."
+        );
+    }
+    match action {
+        AgentCmd::Join { bundle } => {
+            let b = ronda_agent::join(&dir, &bundle, elevated)?;
+            println!("Bergabung sebagai '{}' ke {}.", b.name, b.hub);
+            println!(
+                "Hapus berkas {} setelah ini: isinya kunci pribadi.",
+                bundle.display()
+            );
+        }
+        AgentCmd::Send => {
+            let b =
+                ronda_agent::load(&dir)?.context("belum bergabung: ronda agent join <berkas>")?;
+            let store = Store::open(&dir)?;
+            store.put("findings", &ronda_checks::scan())?;
+            store.put("inventory", &ronda_daemon::inventory())?;
+            ronda_daemon::run_tools(&dir)?;
+            ronda_agent::send(&b, &ronda_agent::report(&dir)?)?;
+            println!("Laporan terkirim ke {}.", b.hub);
+        }
+        AgentCmd::Leave => {
+            ronda_agent::leave(&dir)?;
+            println!("Kunci perangkat dihapus. Cabut juga di Hub: ronda-hub revoke <nama>.");
         }
     }
     Ok(())

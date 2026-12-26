@@ -1,9 +1,9 @@
 # Moonronda
 
 Pemantau keamanan dan kondisi sistem untuk Linux, Windows, dan macOS, ditulis dengan Rust.
-Data tetap di perangkat sendiri, tanpa telemetri. Moonronda **bukan antivirus**.
+Data tetap di perangkat atau Hub milik sendiri, tanpa telemetri. Moonronda **bukan antivirus**.
 
-Status: **v0.1 (MVP)**. Konsep lengkap ada di [docs/konsep.md](docs/konsep.md).
+Status: **v0.2**. Konsep lengkap ada di [docs/konsep.md](docs/konsep.md).
 
 ## Yang sudah ada
 
@@ -12,6 +12,11 @@ Status: **v0.1 (MVP)**. Konsep lengkap ada di [docs/konsep.md](docs/konsep.md).
 - Inventaris: paket, port terbuka, ekstensi VS Code/Chrome/Edge, server MCP, dan hooks agen AI
 - Log keamanan (journald, Event Log, Unified Log) dan deteksi gagal login berulang
 - Daemon `rondad` (systemd, Windows Service, launchd), penyimpanan SQLite berantai hash, CLI `ronda`
+- Moonronda Hub yang di-host sendiri: agen keluar-saja dengan mTLS dan dashboard web untuk banyak perangkat
+- Cek kerentanan paket Linux (OSV.dev dengan advisory distro, penanda CISA KEV)
+- Adapter Lynis dan OSV-Scanner (mati secara bawaan)
+
+Cara memakai Hub ada di [docs/hub.md](docs/hub.md).
 
 ## Pasang dari sumber
 
@@ -44,6 +49,8 @@ ronda inventory
 ronda logs --hours 24
 ronda events                  # riwayat; ronda verify memeriksa rantai hash
 ronda daemon findings         # hasil dari rondad (ping, events, inventory, rescan)
+ronda agent join <berkas>     # hubungkan ke Hub (lihat docs/hub.md)
+ronda tools                   # jalankan alat tambahan yang diaktifkan
 ```
 
 `ronda` bisa dipakai tanpa daemon. Jalankan dengan `sudo` atau sebagai Administrator agar semua
@@ -52,7 +59,8 @@ Daemon hanya melayani root/Administrator (dan pengguna yang menjalankannya).
 
 ## Keamanan dan batasannya
 
-- IPC lewat Unix socket (identitas pemanggil diperiksa) atau named pipe ber-ACL, tanpa port jaringan.
+- IPC lewat Unix socket (identitas pemanggil diperiksa) atau named pipe ber-ACL. `rondad` tidak membuka port jaringan;
+  ke Hub ia hanya membuka koneksi keluar dan mengabaikan isi jawabannya.
 - Daemon tidak menerima perintah bebas dan tidak menjalankan perbaikan; `ronda fix` hanya menjalankan perintah dari katalog bawaan.
 - Log sudo hanya mencatat nama program, bukan argumennya. Inventaris MCP tidak menyimpan argumen atau env.
 - Rantai hash membantu mendeteksi catatan yang diubah, tetapi penyerang berhak root bisa menulis ulang seluruhnya,
@@ -69,12 +77,14 @@ Daemon hanya melayani root/Administrator (dan pengguna yang menjalankannya).
 | `ronda-ipc` | protokol daemon dan klien |
 | `ronda-checks` | katalog pemeriksaan sebagai data |
 | `ronda-linux`, `ronda-windows`, `ronda-macos` | kolektor per OS |
+| `ronda-agent` | pengiriman laporan ke Hub |
 | `ronda-daemon` | biner `rondad` |
 | `ronda-cli` | biner `ronda` |
+| `ronda-hub` | biner `ronda-hub`: penerima laporan, cek kerentanan, dashboard |
 
 ## Belum ada (roadmap)
 
-Hub dan agen mTLS, cek kerentanan (OSV, MSRC, KEV), adapter alat scan, server MCP, blocklist DNS,
+Kerentanan Windows dan macOS (MSRC, Apple), server MCP, blocklist DNS, notifikasi,
 usulan perbaikan dan persetujuan, GUI Tauri, eBPF/ETW/Endpoint Security, firewall per aplikasi.
 
 ## Lisensi

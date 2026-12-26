@@ -2,6 +2,7 @@
 
 mod linux;
 mod macos;
+pub mod tools;
 mod windows;
 
 use ronda_core::{exec, Finding, Severity, Status, ATTACK_VERSION};

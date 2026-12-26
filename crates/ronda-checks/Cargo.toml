@@ -6,3 +6,5 @@ repository.workspace = true
 
 [dependencies]
 ronda-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true

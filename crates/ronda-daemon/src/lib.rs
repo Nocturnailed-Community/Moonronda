@@ -210,6 +210,71 @@ impl Collector for Watch {
     }
 }
 
+/// Jalankan alat tambahan yang diaktifkan di `tools.json` dan simpan hasilnya.
+pub fn run_tools(dir: &std::path::Path) -> Result<ronda_core::report::ToolResults> {
+    let results = ronda_checks::tools::run(dir);
+    Store::open(dir)?.put("tools", &results)?;
+    Ok(results)
+}
+
+/// Alat tambahan lambat, jadi cukup sekali sehari.
+struct Tools {
+    dir: PathBuf,
+}
+
+impl Collector for Tools {
+    fn name(&self) -> &'static str {
+        "alat"
+    }
+
+    fn run(self: Box<Self>, tx: Sender<Event>) -> Result<()> {
+        loop {
+            for run in run_tools(&self.dir)?.runs {
+                if !run.error.is_empty() {
+                    let message = format!("{}: {}", run.tool, run.error);
+                    tx.send(Event::new("error", self.name(), message, None))?;
+                }
+            }
+            std::thread::sleep(Duration::from_secs(24 * 3600));
+        }
+    }
+}
+
+/// Kirim laporan ke Hub jika perangkat sudah bergabung (`ronda agent join`).
+struct Reporter {
+    dir: PathBuf,
+}
+
+impl Collector for Reporter {
+    fn name(&self) -> &'static str {
+        "hub"
+    }
+
+    fn run(self: Box<Self>, _tx: Sender<Event>) -> Result<()> {
+        let mut store = Store::open(&self.dir)?;
+        let mut sent: Option<Instant> = None;
+        loop {
+            // Berkas dibaca tiap putaran supaya `join` berlaku tanpa memulai ulang daemon.
+            if sent.is_none_or(|t| t.elapsed() >= Duration::from_secs(300)) {
+                let result = ronda_agent::load(&self.dir).and_then(|bundle| match bundle {
+                    Some(b) => {
+                        // Dicatat sebelum mengirim: Hub yang mati dicoba lagi 5 menit kemudian.
+                        sent = Some(Instant::now());
+                        ronda_agent::send(&b, &ronda_agent::report(&self.dir)?)
+                    }
+                    None => Ok(()),
+                });
+                if let Err(e) = result {
+                    // Galat yang sama cukup dicatat sekali.
+                    let ev = Event::new("error", self.name(), format!("{e:#}"), None);
+                    store.append(&ev, true)?;
+                }
+            }
+            std::thread::sleep(Duration::from_secs(30));
+        }
+    }
+}
+
 /// Jalankan daemon sampai proses dihentikan.
 pub fn run() -> Result<()> {
     let dir = data_dir();
@@ -223,6 +288,8 @@ pub fn run() -> Result<()> {
             interval: Duration::from_secs(6 * 3600),
         }),
         Box::new(Watch { dir: dir.clone() }),
+        Box::new(Tools { dir: dir.clone() }),
+        Box::new(Reporter { dir: dir.clone() }),
     ];
     for c in collectors {
         let tx = tx.clone();

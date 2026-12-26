@@ -1,0 +1,14 @@
+[package]
+name = "ronda-agent"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ureq.workspace = true
+ronda-core.workspace = true
+ronda-store.workspace = true
+ronda-linux.workspace = true
