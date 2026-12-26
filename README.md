@@ -1,262 +1,268 @@
 <div align="center">
 
-<img src="apps/desktop/public/logo.svg" alt="Logo Moonronda" width="104">
+<img src="apps/desktop/public/logo.svg" alt="Moonronda logo" width="104">
 
 # moonronda
 
-**Ronda malam untuk komputer dan server Anda.**<br>
-Pemantau keamanan untuk Linux, Windows, dan macOS, ditulis dengan Rust.
+**A night patrol for your computers and servers.**<br>
+A security monitor for Linux, Windows, and macOS, written in Rust.
 
 [![CI](https://github.com/Nocturnailed-Community/Moonronda/actions/workflows/ci.yml/badge.svg)](https://github.com/Nocturnailed-Community/Moonronda/actions/workflows/ci.yml)
-[![Lisensi](https://img.shields.io/badge/lisensi-Apache--2.0-blue)](LICENSE)
-![Status](https://img.shields.io/badge/status-pratinjau-orange)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+![Status](https://img.shields.io/badge/status-preview-orange)
 
-[Pasang](#pasang-dari-sumber) · [Pemakaian](#pemakaian) · [VPS](#banyak-vps) · [OWASP](#scan-web-owasp) · [OSV](#kerentanan-osv) · [Hub](docs/hub.md) · [Konsep](docs/konsep.md)
+[Features](#features) · [Download](#download) · [Usage](#usage) · [VPS](#many-vpss) · [OWASP](#web-scan-owasp) · [OSV](#vulnerabilities-osv) · [Guide](docs/guide.md) · [Hub](docs/hub.md)
 
-<img src="docs/images/desktop.png" alt="Moonronda Desktop: halaman Ringkasan dengan data contoh" width="900">
+<img src="docs/images/desktop.png" alt="Moonronda Desktop: the Overview page with sample data" width="900">
 
 </div>
 
-Data tetap di perangkat atau Hub milik sendiri, tanpa telemetri. Moonronda **bukan antivirus**.
+Your data stays on your device or on your own Hub, with no telemetry. Moonronda is **not an antivirus**.
 
-| Bagian | Untuk |
-| --- | --- |
-| **Desktop** | Ringkasan dan rincian temuan, dengan kentongan saat ada temuan baru |
-| **CLI `ronda`** | Pemeriksaan, perbaikan dengan konfirmasi, integritas, inventaris, log |
-| **Daemon `rondad`** | Meronda di latar, mencatat ke riwayat berantai hash |
-| **Hub** | Dashboard banyak perangkat yang Anda host sendiri |
-| **`ronda mcp`** | Agen AI membaca temuan, hanya baca |
-| **[Developer](#untuk-developer)** | Pencari rahasia di kode dan cek dependensi rentan |
-| **[IT support](#untuk-it-support)** | Laporan diagnosis perangkat |
-| **[Notifikasi](#notifikasi-telegram-discord-dan-email)** | Temuan baru ke Telegram, Discord, atau email |
-| **[Banyak VPS](#banyak-vps)** | Pasang agen di beberapa server lewat SSH, pantau dari satu Hub |
-| **[Scan web](#scan-web-owasp)** | Pemeriksaan pasif bergaya OWASP untuk domain atau IP Anda |
-| **[Kerentanan](#kerentanan-osv)** | Paket Linux dicocokkan dengan OSV.dev; dependensi proyek dengan OSV-Scanner |
+*Ronda* is the Indonesian neighborhood night watch. The `ronda` command and the Hub dashboard still print partly in
+Indonesian; the desktop app and the guide are in English.
 
-## Banyak VPS
+## Features
 
-Jalankan di mesin Hub, dengan paket rilis Linux yang sesuai arsitektur VPS:
+### Security and monitoring
 
-```sh
-sh scripts/add-vps.sh <paket-linux.tar.gz> <direktori-data-hub> root@vps1 root@vps2
-```
-
-Tiap VPS dipasang lewat SSH Anda sendiri dan didaftarkan ke Hub. Kunci SSH dan sandi tidak disimpan. Agen hanya
-membuka koneksi keluar, dan Hub tidak bisa mengirim perintah ke server. SSH, panel, dan database bisa dibatasi hanya
-lewat WireGuard. Skrip ini belum diuji di VPS sungguhan. Panduan: [docs/hub.md](docs/hub.md).
-
-## Scan web (OWASP)
-
-```sh
-ronda web contoh.com 203.0.113.10:8080
-```
-
-Memeriksa HTTPS, HSTS, CSP dan header lain, cookie, CORS, versi server, daftar direktori, serta berkas terbuka
-(`.env`, `.git`, `server-status`, `phpinfo`). Tersedia juga di aplikasi desktop, menu **Scan web**.
-
-Ini sebagian kecil OWASP Top 10, **bukan uji penetrasi**: injeksi, autentikasi, dan logika aplikasi tidak diuji.
-Pakai hanya untuk situs milik sendiri atau yang Anda berwenang memeriksanya.
-
-## Kerentanan (OSV)
-
-- **Paket Linux:** Hub mencocokkan paket dengan [OSV.dev](https://osv.dev) memakai advisory distro, dan menandai CVE
-  di katalog CISA KEV. Didukung: Ubuntu, Debian, Rocky Linux, AlmaLinux. Matikan dengan `ronda-hub serve --no-vuln`.
-- **Dependensi proyek:** [OSV-Scanner](https://github.com/google/osv-scanner) lewat `ronda tools`, mati secara bawaan
-  dan hanya dijalankan jika checksum binernya cocok.
-- Nama dan versi paket atau dependensi dikirim ke OSV.dev. Windows dan macOS belum dicek kerentanannya.
-
-## Aplikasi desktop
-
-Tauri + Vue, tampilan gelap dan terang: ringkasan, rincian tiap pemeriksaan, integritas, inventaris, riwayat, scan web,
-kerentanan dependensi, daftar server, pencari rahasia, laporan IT, notifikasi, dan panduan. Selama terbuka, aplikasi meronda berkala dan membunyikan kentongan untuk temuan baru, iramanya berbeda
-tiap tingkat (kritis, tinggi, sedang, rendah). Bisa disenyapkan.
-
-**Asisten AI (opsional):** penyedia kompatibel OpenAI (bawaan `ai.nocturnailed.com`, juga OpenAI, Anthropic,
-Gemini, OpenCode, Ollama lokal, atau alamat sendiri). API key disimpan di brankas kredensial OS; data temuan
-ditampilkan dulu dan hanya dikirim saat Anda menekan Kirim.
-
-Aplikasi hanya membaca; perbaikan tetap dijalankan lewat `ronda fix`. Di Linux dibutuhkan WebKitGTK 4.1.
-
-```sh
-cd apps/desktop
-npm ci
-npm run tauri dev      # mode pengembangan
-npm run tauri build    # installer untuk OS yang sedang dipakai
-```
-
-## Yang sudah ada
-
-- Sekitar 22 pemeriksaan keamanan per OS, dengan risiko, ID MITRE ATT&CK, dan perintah perbaikan jika tersedia
-- Integritas file dan persistensi (systemd, cron, PAM, `~/.ssh`, Run keys, Services, Scheduled Tasks, LaunchAgents, hosts)
-- Inventaris: paket, port terbuka, ekstensi VS Code/Chrome/Edge, server MCP, dan hooks agen AI
-- Log keamanan (journald, Event Log, Unified Log) dan deteksi gagal login berulang
-- Daemon `rondad` (systemd, Windows Service, launchd), penyimpanan SQLite berantai hash, CLI `ronda`
-- Moonronda Hub yang di-host sendiri: agen keluar-saja dengan mTLS dan dashboard web untuk banyak perangkat
-- Cek kerentanan paket Linux (OSV.dev), scan web OWASP pasif, dan pemasangan banyak VPS (lihat di atas)
-- `scripts/wg-protect.sh`: SSH, panel, dan database server hanya lewat WireGuard (lihat docs/hub.md)
-- Adapter Lynis dan OSV-Scanner (mati secara bawaan)
-- `ronda secrets`, `ronda deps`, dan `ronda report`
-- Peringatan ke Telegram, Discord, dan email (CLI, daemon, dan desktop)
-
-Cara memakai Hub ada di [docs/hub.md](docs/hub.md).
-
-![Dashboard Moonronda Hub dengan data contoh](docs/images/dashboard.jpg)
-
-## Unduh
-
-Ambil dari halaman [Releases](https://github.com/Nocturnailed-Community/Moonronda/releases) dan cocokkan dengan
-`SHA256SUMS`. Semua berkas **belum ditandatangani**, jadi sistem akan memperingatkan.
-
-| Aplikasi desktop | Berkas | Saat diperingatkan |
+| Feature | What it does | Where |
 | --- | --- | --- |
-| Windows | `moonronda-desktop-…-windows-x64.exe` atau `.msi` | SmartScreen: **More info** → **Run anyway** |
-| macOS | `…-macos-apple-silicon.dmg` atau `…-macos-intel.dmg` | **System Settings** → **Privacy & Security** → **Open Anyway** |
-| Linux | `…-linux-x64.AppImage`, `.deb`, atau `.rpm` | AppImage: `chmod +x` dulu |
+| **Security checks** | About 22 checks per OS (firewall, disk encryption, remote access, updates, and more). Each shows severity, risk, evidence, a MITRE ATT&CK ID, and a fix command where one exists | Desktop **Overview**, `ronda scan` |
+| **Guided fix** | Shows the exact command, asks before running it, then checks again. Fixes that could cut off access are flagged and skipped by `--all` | `ronda fix` |
+| **Integrity** | Saves a baseline of important files and persistence points (systemd, cron, PAM, `~/.ssh`, Run keys, services, scheduled tasks, LaunchAgents, hosts), then reports what changed | **Integrity**, `ronda integrity` |
+| **Inventory** | Packages, listening ports, VS Code/Chrome/Edge extensions, MCP servers, and AI agent hooks | **Inventory**, `ronda inventory` |
+| **Security logs** | sudo, SSH/RDP, failed logins, and new accounts from journald, Event Log, or Unified Log; repeated failed logins become an incident | `ronda logs` |
+| **History** | Changes and incidents in SQLite with a hash chain, so edits to old records can be detected | **History**, `ronda events`, `ronda verify` |
+| **Background patrol** | The `rondad` service (systemd, Windows Service, launchd) scans every 6 hours and watches files continuously | `rondad` |
 
-Program baris perintah (`ronda`, `rondad`, `ronda-hub`) ada di paket `.zip` dan `.tar.gz`: ekstrak, lalu jalankan
-`sudo sh scripts/install.sh` (Linux, macOS) atau `scripts\install.ps1` (PowerShell administrator).
+### Developers
 
-## Pasang dari sumber
+| Feature | What it does | Where |
+| --- | --- | --- |
+| **Secrets in code** | Finds private keys, cloud and API tokens, and hard-coded passwords; values are never shown in full. Works as a pre-commit hook or CI step | **Secrets in code**, `ronda secrets` |
+| **Project vulnerabilities** | Reads `Cargo.lock`, `package-lock.json`, and `requirements.txt` and asks OSV.dev about them, after you agree to send names and versions | **Vulnerabilities**, `ronda deps` |
+| **Web scan** | Passive OWASP-style checks of your own site | **Web scan**, `ronda web` |
+| **AI agents (MCP)** | A read-only server so agents such as Claude Code can read findings, inventory, and history | `ronda mcp` |
 
-Butuh Rust stabil dan compiler C (Build Tools Visual Studio di Windows).
+### IT support and teams
 
-Linux dan macOS:
+| Feature | What it does | Where |
+| --- | --- | --- |
+| **Diagnostic report** | System, memory, disks, network, listening ports with their programs, and failed or unknown checks, in one Markdown file you read before sending | **IT support**, `ronda report` |
+| **Notifications** | New findings and incidents to Telegram, Discord, or email | **Notifications**, `ronda notify` |
+| **Servers** | Keeps a list of VPSs, cloud VMs, physical servers, and managed services; checks common ports and prepares install and WireGuard commands | **Server** |
+| **Hub** | A self-hosted dashboard for many devices; agents connect outbound only over mutual TLS | `ronda-hub`, `ronda agent` |
+| **Many VPSs** | Installs and enrolls the agent on several servers over your own SSH | `scripts/add-vps.sh` |
+| **WireGuard lock** | Makes SSH, panels, and databases reachable only through your WireGuard tunnel | `scripts/wg-protect.sh` |
+| **Extra tools** | Optional Lynis and OSV-Scanner adapters, off by default | `ronda tools` |
+
+### In the desktop app
+
+| Feature | What it does |
+| --- | --- |
+| **Night patrol sounds** | A wooden-gong sound for new findings, with a different rhythm per severity; can be muted |
+| **AI assistant** (optional) | Explains a finding using any OpenAI-compatible provider (default `ai.nocturnailed.com`; also OpenAI, Anthropic, Gemini, OpenCode, local Ollama, or your own). The key stays in the system credential store, and you see the data before it is sent |
+| **Guide** | Short help inside the app; the full version is [docs/guide.md](docs/guide.md) |
+| **Light and dark themes** | Switch from the top of the sidebar |
+
+The desktop app only reads; fixes still run through `ronda fix`.
+
+## Download
+
+Get it from the [Releases](https://github.com/Nocturnailed-Community/Moonronda/releases) page and compare against
+`SHA256SUMS`. v0.2.0 is a pre-release. Nothing is **signed** yet, so your system will warn you.
+
+| Desktop app | File | When warned |
+| --- | --- | --- |
+| Windows | `moonronda-desktop-…-windows-x64.exe` or `.msi` | SmartScreen: **More info** → **Run anyway** |
+| macOS | `…-macos-apple-silicon.dmg` or `…-macos-intel.dmg` | **System Settings** → **Privacy & Security** → **Open Anyway** |
+| Linux | `…-linux-x64.AppImage`, `.deb`, or `.rpm` | AppImage: `chmod +x` first |
+
+The command-line programs (`ronda`, `rondad`, `ronda-hub`) are in the `.zip` and `.tar.gz` packages: extract, then run
+`sudo sh scripts/install.sh` (Linux, macOS) or `scripts\install.ps1` (administrator PowerShell).
+
+## Install from source
+
+You need stable Rust and a C compiler (Visual Studio Build Tools on Windows).
+
+Linux and macOS:
 
 ```sh
 cargo build --release
 sudo ./scripts/install.sh
 ```
 
-Windows (PowerShell administrator):
+Windows (administrator PowerShell):
 
 ```powershell
 cargo build --release
 powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
 ```
 
-Copot dengan `--uninstall` (Linux/macOS) atau `-Uninstall` (Windows).
+Uninstall with `--uninstall` (Linux/macOS) or `-Uninstall` (Windows).
 
-## Panduan
+## Usage
 
-[docs/guide.md](docs/guide.md) (bahasa Inggris): pasang, pemakaian, untuk developer (`ronda secrets`, `ronda deps`), untuk IT support
-(`ronda report`), server, dan pemecahan masalah.
+`ronda` works without the daemon. Run it with `sudo` or as Administrator so every check can be read; a check that
+cannot be read shows `?`, not passed. The [guide](docs/guide.md) covers each feature in more detail.
 
-## Pemakaian
-
-`ronda` bisa dipakai tanpa daemon. Jalankan dengan `sudo` atau sebagai Administrator agar semua pemeriksaan bisa
-dibaca; yang tidak bisa diperiksa berstatus `?`, bukan lulus.
-
-### Periksa dan perbaiki
+### Check and fix
 
 ```sh
-ronda scan                              # pemeriksaan keamanan
-ronda scan --format json > hasil.json   # simpan untuk diolah mesin
-ronda fix firewall-public               # ID dari hasil scan: tampilkan perintah, minta persetujuan, cek ulang
-ronda fix --all                         # semua yang gagal, kecuali yang bisa memutus akses
+ronda scan                              # security checks
+ronda scan --format json > result.json  # save for another program
+ronda fix firewall-public               # an ID from the scan: show the command, ask, check again
+ronda fix --all                         # everything that failed, except fixes that can cut off access
 ```
 
-### Pantau perubahan
+### Watch for changes
 
 ```sh
-ronda integrity                  # pertama kali menyimpan baseline, sesudahnya melaporkan perubahan
-ronda inventory                  # paket, port, ekstensi, server MCP, hooks
-ronda logs --hours 24            # sudo, SSH/RDP, gagal login, akun baru
-ronda events --limit 20          # riwayat perubahan dan insiden
-ronda verify                     # periksa rantai hash riwayat
-ronda daemon findings            # hasil dari rondad (juga: ping, events, inventory, rescan)
+ronda integrity                  # first run saves a baseline, later runs report changes
+ronda inventory                  # packages, ports, extensions, MCP servers, hooks
+ronda logs --hours 24            # sudo, SSH/RDP, failed logins, new accounts
+ronda events --limit 20          # history of changes and incidents
+ronda verify                     # check the history's hash chain
+ronda daemon findings            # results from rondad (also: ping, events, inventory, rescan)
 ```
 
-### Untuk developer
+### For developers
 
 ```sh
-ronda secrets                    # kunci, token, dan sandi tertulis di folder ini (keluar 1 jika ada)
-ronda deps ../api                # dependensi rentan menurut OSV.dev (nama dan versi paket dikirim)
-ronda web staging.contoh.com     # header, HTTPS, cookie, berkas terbuka pada situs sendiri (OWASP)
-ronda tools                      # alat tambahan yang diaktifkan (Lynis, OSV-Scanner)
-claude mcp add --transport stdio moonronda -- ronda mcp   # agen AI membaca temuan
+ronda secrets                    # hard-coded keys, tokens, and passwords here (exit 1 if any)
+ronda deps ../api                # vulnerable dependencies per OSV.dev (names and versions are sent)
+ronda web staging.example.com    # headers, HTTPS, cookies, exposed files on your own site (OWASP)
+ronda tools                      # optional tools you enabled (Lynis, OSV-Scanner)
+claude mcp add --transport stdio moonronda -- ronda mcp   # let an AI agent read findings
 ```
 
-### Untuk IT support
+### For IT support
 
 ```sh
-ronda report                     # sistem, disk, jaringan, port, dan temuan
-ronda report --out laporan.md    # simpan; baca dulu sebelum dikirim
+ronda report                     # system, disks, network, ports, and findings
+ronda report --out report.md     # save it; read it before sending
 ```
 
-### Notifikasi Telegram, Discord, dan email
+### Notifications: Telegram, Discord, and email
 
 ```sh
-ronda notify init                # buat alerts.json, lalu isi salurannya
-ronda notify test                # kirim pesan uji
-ronda notify send                # periksa dan kirim temuan gagal (untuk cron)
+ronda notify init                # create alerts.json, then fill in your channels
+ronda notify test                # send a test message
+ronda notify send                # check and send failed findings (for cron)
 ```
 
-Isi salah satu atau semuanya:
+Fill in one channel or all of them:
 
 ```json
 {
   "min_severity": "high",
-  "telegram": { "token": "<token dari @BotFather>", "chat_id": "<id chat>" },
+  "telegram": { "token": "<token from @BotFather>", "chat_id": "<chat id>" },
   "discord_webhook": "https://discord.com/api/webhooks/<id>/<token>",
-  "email": { "server": "smtp.contoh.com", "port": 587, "user": "ronda@contoh.com",
-             "password": "<sandi aplikasi>", "from": "", "to": "it@contoh.com" }
+  "email": { "server": "smtp.example.com", "port": 587, "user": "ronda@example.com",
+             "password": "<app password>", "from": "", "to": "it@example.com" }
 }
 ```
 
-Jika `rondad` berjalan, temuan dan insiden baru dikirim otomatis. Di aplikasi desktop, atur lewat menu
-**Notifikasi**. Judul temuan dan nama komputer ikut terkirim ke layanan yang dipilih. Berkas `alerts.json` memuat
-rahasia: jangan dibagikan.
+When `rondad` is running, new findings and incidents are sent automatically. In the desktop app, use the
+**Notifications** menu. Finding titles and the computer name are sent to the services you choose. `alerts.json` holds
+secrets: do not share it.
 
-### Hubungkan ke Hub
+### Connect to a Hub
 
 ```sh
-ronda agent join perangkat.json  # berkas dari "ronda-hub enroll"
-ronda agent send                 # kirim laporan sekarang
-ronda agent leave                # berhenti dan hapus kunci perangkat
+ronda agent join device.json     # the file from "ronda-hub enroll"
+ronda agent send                 # send a report now
+ronda agent leave                # stop and delete the device key
 ```
 
-Daemon hanya melayani root/Administrator (dan pengguna yang menjalankannya).
+The daemon only serves root/Administrator (and the user running it).
 
-## Keamanan dan batasannya
+## Many VPSs
 
-- IPC lewat Unix socket (identitas pemanggil diperiksa) atau named pipe ber-ACL. `rondad` tidak membuka port jaringan;
-  ke Hub ia hanya membuka koneksi keluar dan mengabaikan isi jawabannya.
-- Daemon tidak menerima perintah bebas dan tidak menjalankan perbaikan; `ronda fix` hanya menjalankan perintah dari katalog bawaan.
-- Log sudo hanya mencatat nama program, bukan argumennya. Inventaris MCP tidak menyimpan argumen atau env.
-- Rantai hash membantu mendeteksi catatan yang diubah, tetapi penyerang berhak root bisa menulis ulang seluruhnya,
-  dan penghapusan event paling akhir tidak terdeteksi.
-- Perubahan yang dilaporkan sekali menjadi baseline baru.
-- Belum ada binary rilis bertanda tangan.
+Run this on the Hub machine, with the Linux release package that matches the VPS architecture:
 
-## Struktur
+```sh
+sh scripts/add-vps.sh <linux-package.tar.gz> <hub-data-dir> root@vps1 root@vps2
+```
 
-| Crate | Isi |
+Each VPS is installed over your own SSH and enrolled in the Hub. SSH keys and passwords are not stored. The agent only
+opens outbound connections, and the Hub cannot send commands to a server. SSH, panels, and databases can be limited to
+WireGuard. This script has not been tested on a real VPS. See [docs/hub.md](docs/hub.md) (Indonesian).
+
+## Web scan (OWASP)
+
+```sh
+ronda web example.com 203.0.113.10:8080
+```
+
+Checks HTTPS, HSTS, CSP and other headers, cookies, CORS, server version, directory listing, and exposed files
+(`.env`, `.git`, `server-status`, `phpinfo`). Also in the desktop app, **Web scan** menu.
+
+This is a small part of the OWASP Top 10 and **not a penetration test**: injection, authentication, and application
+logic are not tested. Only use it on sites you own or are authorized to test.
+
+## Vulnerabilities (OSV)
+
+- **Linux packages:** the Hub matches packages against [OSV.dev](https://osv.dev) using distro advisories, and marks
+  CVEs listed in CISA KEV. Supported: Ubuntu, Debian, Rocky Linux, AlmaLinux. Turn off with `ronda-hub serve --no-vuln`.
+- **Project dependencies:** `ronda deps` or the desktop **Vulnerabilities** menu reads `Cargo.lock`,
+  `package-lock.json`, and `requirements.txt`. [OSV-Scanner](https://github.com/google/osv-scanner) can also run
+  through `ronda tools`; it is off by default and only runs if the binary checksum matches.
+- Package and dependency names and versions are sent to OSV.dev. Windows and macOS packages are not checked yet.
+
+## Build the desktop app
+
+Built with Tauri and Vue. Linux needs WebKitGTK 4.1.
+
+```sh
+cd apps/desktop
+npm ci
+npm run tauri dev      # development
+npm run tauri build    # installer for the current OS
+```
+
+![Moonronda Hub dashboard with sample data](docs/images/dashboard.jpg)
+
+## Security and its limits
+
+- IPC uses a Unix socket (caller identity checked) or a named pipe with an ACL. `rondad` opens no network port; to the
+  Hub it only makes outbound connections and ignores the response body.
+- The daemon accepts no free-form commands and runs no fixes; `ronda fix` only runs commands from the built-in catalog.
+- Sudo logs record only the program name, not its arguments. The MCP inventory keeps no arguments or env.
+- The hash chain helps detect altered records, but an attacker with root can rewrite all of it, and deleting the last
+  event goes unnoticed.
+- A change reported once becomes the new baseline.
+- There are no signed release binaries yet.
+
+## Layout
+
+| Crate | Contents |
 | --- | --- |
-| `ronda-core` | model temuan dan event, potret integritas, trait `Collector` |
-| `ronda-store` | SQLite dengan rantai hash |
-| `ronda-ipc` | protokol daemon dan klien |
-| `ronda-checks` | katalog pemeriksaan sebagai data |
-| `ronda-linux`, `ronda-windows`, `ronda-macos` | kolektor per OS |
-| `ronda-agent` | pengiriman laporan ke Hub |
-| `ronda-daemon` | biner `rondad` |
-| `ronda-cli` | biner `ronda` |
-| `ronda-hub` | biner `ronda-hub`: penerima laporan, cek kerentanan, dashboard |
+| `ronda-core` | finding and event model, integrity snapshot, `Collector` trait |
+| `ronda-store` | SQLite with a hash chain |
+| `ronda-ipc` | daemon protocol and client |
+| `ronda-checks` | checks as data, web scan, secrets, dependencies, report, notifications |
+| `ronda-linux`, `ronda-windows`, `ronda-macos` | per-OS collectors |
+| `ronda-agent` | sending reports to the Hub |
+| `ronda-daemon` | the `rondad` binary |
+| `ronda-cli` | the `ronda` binary |
+| `ronda-hub` | the `ronda-hub` binary: report receiver, vulnerability check, dashboard |
 
-## Agen AI (MCP)
-
-`ronda mcp` adalah server MCP lokal hanya-baca (temuan, inventaris, riwayat perangkat ini). Contoh di Claude Code:
+## AI agents (MCP)
 
 ```sh
 claude mcp add --transport stdio moonronda -- ronda mcp
 ```
 
-Data yang dibaca agen ikut terkirim ke penyedia model yang dipakainya, dan belum disamarkan. Tidak ada tool untuk
-memperbaiki atau menjalankan perintah.
+Data the agent reads is sent to its model provider and is not redacted yet. There is no tool to fix anything or run
+commands.
 
-## Belum ada (roadmap)
+## Not there yet (roadmap)
 
-Kerentanan Windows dan macOS (MSRC, Apple), MCP lewat Hub, blocklist DNS, usulan perbaikan dan persetujuan, eBPF/ETW/Endpoint Security, firewall per aplikasi.
+Windows and macOS vulnerabilities (MSRC, Apple), MCP through the Hub, a DNS blocklist, proposed fixes with approval,
+eBPF/ETW/Endpoint Security, a per-application firewall.
 
-## Lisensi
+## License
 
 [Apache-2.0](LICENSE).

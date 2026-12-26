@@ -3,7 +3,7 @@
 Moonronda checks the security and health of a computer or server. It is **not an antivirus**, and a "passed" result
 only means that one check passed.
 
-The desktop app and this guide are in English. The `ronda` command and the README are still partly in Indonesian.
+The desktop app and this guide are in English. The `ronda` command and the Hub dashboard are still partly in Indonesian.
 
 - [Install](#install)
 - [Everyday use](#everyday-use)
@@ -126,7 +126,7 @@ New findings can be sent to Telegram, Discord, or email.
 
 In the desktop app, use the **Notifications** menu; secrets are kept in the system credential store. On a server, run
 `sudo ronda notify init`, fill in `alerts.json`, then `sudo ronda notify test`. `rondad` checks every minute. There
-is a sample file in the [README](../README.md#notifikasi-telegram-discord-dan-email). If both the desktop app and
+is a sample file in the [README](../README.md#notifications-telegram-discord-and-email). If both the desktop app and
 the daemon are configured, a message can be sent twice.
 
 ## Servers
