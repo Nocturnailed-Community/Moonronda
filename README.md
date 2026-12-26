@@ -18,6 +18,14 @@ Status: **v0.2**. Konsep lengkap ada di [docs/konsep.md](docs/konsep.md).
 
 Cara memakai Hub ada di [docs/hub.md](docs/hub.md).
 
+![Dashboard Moonronda Hub dengan data contoh](docs/images/dashboard.jpg)
+
+## Pasang dari paket rilis
+
+Unduh paket untuk sistem Anda dari halaman Releases, cocokkan dengan `SHA256SUMS`, ekstrak, lalu
+jalankan `sudo sh scripts/install.sh` (Linux, macOS) atau `scripts\install.ps1` (PowerShell
+administrator). Biner belum ditandatangani.
+
 ## Pasang dari sumber
 
 Butuh Rust stabil dan compiler C (Build Tools Visual Studio di Windows).

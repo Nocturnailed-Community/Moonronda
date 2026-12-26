@@ -41,15 +41,21 @@ fn authorized(header: Option<&str>, token_hash: &str) -> bool {
         .is_some_and(|(user, token)| user == "admin" && hash(token.as_bytes()) == token_hash)
 }
 
+const STYLE: &str = include_str!("style.css");
+
+/// Logo bulan sabit; SVG sebaris supaya tidak perlu memuat gambar.
+const LOGO: &str = "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">\
+<path fill=\"currentColor\" d=\"M20.5 14.6A9 9 0 0 1 9.4 3.5a9 9 0 1 0 11.1 11.1Z\"/></svg>";
+
 fn page(status: u16, title: &str, body: &str) -> Response {
     let html = format!(
         "<!doctype html><html lang=\"id\"><head><meta charset=\"utf-8\">\
 <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\
-<meta http-equiv=\"refresh\" content=\"60\"><title>{title} · Moonronda Hub</title><style>\
-:root{{color-scheme:light dark}}body{{font:14px/1.5 system-ui,sans-serif;margin:24px auto;max-width:1100px;padding:0 16px}}\
-table{{border-collapse:collapse;width:100%;margin:8px 0 24px}}th,td{{text-align:left;padding:4px 10px;border-bottom:1px solid #8884;vertical-align:top}}\
-.bad{{color:#c62828;font-weight:600}}.warn{{color:#b26a00}}.ok{{color:#2e7d32}}.dim{{opacity:.65}}td{{overflow-wrap:anywhere}}td:first-child{{white-space:nowrap}}\
-</style></head><body><p><a href=\"/\">Moonronda Hub</a></p><h1>{title}</h1>{body}</body></html>"
+<meta http-equiv=\"refresh\" content=\"60\"><title>{title} · Moonronda Hub</title>\
+<style>{STYLE}</style></head><body>\
+<header><a class=\"brand\" href=\"/\">{LOGO}<span>Moonronda <em>Hub</em></span></a>\
+<span class=\"dim\">diperbarui tiap menit · hanya baca</span></header>\
+<main><h1>{title}</h1>{body}</main></body></html>"
     );
     Response {
         status,
@@ -65,6 +71,16 @@ table{{border-collapse:collapse;width:100%;margin:8px 0 24px}}th,td{{text-align:
         ],
         body: html.into_bytes(),
     }
+}
+
+fn badge(class: &str, text: &str) -> String {
+    format!("<span class=\"badge {class}\">{text}</span>")
+}
+
+/// Kartu angka; nol tampil netral supaya yang perlu perhatian menonjol.
+fn stat(label: &str, value: usize, class: &str) -> String {
+    let class = if value == 0 { "" } else { class };
+    format!("<div class=\"stat {class}\"><b>{value}</b><span>{label}</span></div>")
 }
 
 fn technique_links(ids: &[String]) -> String {
@@ -118,6 +134,19 @@ fn kev_count(d: &Device) -> usize {
     d.vulns.iter().filter(|v| v.kev).count()
 }
 
+/// Nama sistem: distro jika ada, selain itu nama OS yang lazim.
+fn system(r: &Report) -> &str {
+    match &r.distro {
+        Some(d) => &d.name,
+        None => match r.os.as_str() {
+            "linux" => "Linux",
+            "windows" => "Windows",
+            "macos" => "macOS",
+            other => other,
+        },
+    }
+}
+
 fn vuln_cell(d: &Device) -> String {
     if d.report.as_ref().is_some_and(|r| r.os != "linux") {
         return "<span class=\"dim\">bukan Linux</span>".into();
@@ -141,8 +170,8 @@ fn vuln_cell(d: &Device) -> String {
     }
     let kev = kev_count(d);
     format!(
-        "<span class=\"{}\">{kev} KEV</span> · {} CVE ({} ada perbaikan){note}",
-        if kev > 0 { "bad" } else { "dim" },
+        "{} {} CVE <span class=\"dim\">({} ada perbaikan)</span>{note}",
+        badge(if kev > 0 { "bad" } else { "mute" }, &format!("{kev} KEV")),
         d.vulns.len(),
         d.vulns.iter().filter(|v| v.fixed.is_some()).count()
     )
@@ -162,45 +191,70 @@ fn index(mut devices: Vec<Device>) -> Response {
         )
     });
     let up = devices.iter().filter(|d| online(d)).count();
+    let (mut urgent, mut kev) = (0, 0);
+    for d in &devices {
+        if let Some(r) = &d.report {
+            let [c, h, _] = failures(&all_findings(r));
+            urgent += c + h;
+        }
+        kev += kev_count(d);
+    }
     let mut b = format!(
-        "<p>{} perangkat, {up} online.</p><table><tr><th>Perangkat</th><th>Label</th><th>Sistem</th>\
-<th>Status</th><th>Gagal: kritis / tinggi / lain</th><th>Kerentanan paket</th></tr>",
-        devices.len()
+        "<p class=\"dim\">{} perangkat, {up} online.</p><div class=\"stats\">{}{}{}{}</div>",
+        devices.len(),
+        stat("perangkat", devices.len(), ""),
+        stat("offline", devices.len() - up, "warn"),
+        stat("gagal kritis + tinggi", urgent, "bad"),
+        stat("CVE dieksploitasi (KEV)", kev, "bad"),
+    );
+    if devices.is_empty() {
+        b.push_str("<div class=\"card empty\">Belum ada perangkat. Daftarkan dengan <code>ronda-hub enroll &lt;nama&gt;</code>.</div>");
+        return page(200, "Perangkat", &b);
+    }
+    b.push_str(
+        "<div class=\"card scroll\"><table><tr><th>Perangkat</th><th>Sistem</th><th>Status</th>\
+<th>Pemeriksaan gagal</th><th>Kerentanan paket</th></tr>",
     );
     for d in &devices {
-        let os = d.report.as_ref().map_or_else(String::new, |r| {
-            r.distro
-                .as_ref()
-                .map_or_else(|| r.os.clone(), |d| d.name.clone())
-        });
+        let os = d.report.as_ref().map_or("", system);
         let status = match d.last_seen {
-            None => "<span class=\"warn\">belum pernah melapor</span>".into(),
-            Some(t) if online(d) => format!("<span class=\"ok\">online</span> · {}", ago(t)),
-            Some(t) => format!("<span class=\"bad\">offline</span> · {}", ago(t)),
+            None => badge("warn", "belum pernah melapor"),
+            Some(t) => {
+                let state = if online(d) {
+                    badge("ok", "online")
+                } else {
+                    badge("bad", "offline")
+                };
+                format!("{state}<div class=\"dim\">{}</div>", ago(t))
+            }
         };
         let checks = match &d.report {
             Some(r) if r.findings.is_some() => {
                 let [c, h, o] = failures(&all_findings(r));
+                let tone = |n: usize, class| if n == 0 { "mute" } else { class };
                 format!(
-                    "<span class=\"{}\">{c} / {h}</span> / {o}",
-                    if c + h > 0 { "bad" } else { "dim" }
+                    "{} {} {}",
+                    badge(tone(c, "bad"), &format!("{c} kritis")),
+                    badge(tone(h, "high"), &format!("{h} tinggi")),
+                    badge("mute", &format!("{o} lain")),
                 )
             }
-            _ => "<span class=\"warn\">belum ada hasil</span>".into(),
+            _ => badge("warn", "belum ada hasil"),
+        };
+        let label = if d.label.is_empty() {
+            String::new()
+        } else {
+            format!(" {}", badge("tag", &esc(&d.label)))
         };
         let _ = write!(
             b,
-            "<tr><td><a href=\"/device/{n}\">{n}</a></td><td>{}</td><td>{}</td><td>{status}</td><td>{checks}</td><td>{}</td></tr>",
-            esc(&d.label),
-            esc(&os),
+            "<tr><td class=\"name\"><a href=\"/device/{n}\">{n}</a>{label}</td><td>{}</td><td>{status}</td><td>{checks}</td><td>{}</td></tr>",
+            esc(os),
             vuln_cell(d),
             n = esc(&d.name),
         );
     }
-    b.push_str("</table>");
-    if devices.is_empty() {
-        b.push_str("<p>Belum ada perangkat. Daftarkan dengan <code>ronda-hub enroll &lt;nama&gt;</code>.</p>");
-    }
+    b.push_str("</table></div>");
     page(200, "Perangkat", &b)
 }
 
@@ -220,29 +274,45 @@ fn findings_table(b: &mut String, findings: &[Finding]) {
         .collect();
     rows.sort_by_key(|f| (f.status != Status::Fail, std::cmp::Reverse(f.severity)));
     if rows.is_empty() {
-        b.push_str("<p>Tidak ada yang gagal.</p>");
+        b.push_str("<div class=\"card empty\">Tidak ada yang gagal.</div>");
         return;
     }
-    b.push_str("<table><tr><th>Status</th><th>Bobot</th><th>Temuan</th><th>Bukti</th><th>ATT&amp;CK</th><th>Perbaikan</th></tr>");
+    b.push_str("<div class=\"card\">");
     for f in rows {
         let status = if f.status == Status::Fail {
-            "<span class=\"bad\">GAGAL</span>"
+            let class = match f.severity {
+                Severity::Critical => "bad",
+                Severity::High => "high",
+                Severity::Medium => "warn",
+                Severity::Low => "mute",
+            };
+            badge(class, severity(f.severity))
         } else {
-            "<span class=\"warn\">?</span>"
+            badge("mute", "? tidak diketahui")
         };
         let _ = write!(
             b,
-            "<tr><td>{status}</td><td>{}</td><td>{}<br><span class=\"dim\">{} {}</span></td><td>{}</td><td>{}</td><td><code>{}</code></td></tr>",
-            severity(f.severity),
+            "<article><div class=\"side\">{status}</div><div><h3>{}</h3><div class=\"dim\">{} {}</div>",
             esc(&f.title),
             esc(&f.id),
-            esc(&f.risk),
-            esc(&f.evidence),
             technique_links(&f.attack),
-            esc(f.fix.as_deref().unwrap_or("")),
         );
+        if !f.risk.is_empty() {
+            let _ = write!(b, "<p>{}</p>", esc(&f.risk));
+        }
+        if !f.evidence.is_empty() {
+            let _ = write!(b, "<p class=\"dim\">Bukti: {}</p>", esc(&f.evidence));
+        }
+        if let Some(fix) = &f.fix {
+            let _ = write!(
+                b,
+                "<details><summary>Perintah perbaikan</summary><pre>{}</pre></details>",
+                esc(fix)
+            );
+        }
+        b.push_str("</div></article>");
     }
-    b.push_str("</table>");
+    b.push_str("</div>");
 }
 
 fn device(d: &Device, events: &[Event]) -> Response {
@@ -252,34 +322,46 @@ fn device(d: &Device, events: &[Event]) -> Response {
     };
     let _ = write!(
         b,
-        "<p>Host <b>{}</b> · {} · agen {} · laporan {}{}</p>",
+        "<p class=\"dim\">Host <b>{}</b> · {} · agen {} · laporan {} {}</p>",
         esc(&r.hostname),
-        esc(r.distro.as_ref().map_or(&r.os, |d| &d.name)),
+        esc(system(r)),
         esc(&r.agent_version),
         d.last_seen.map(ago).unwrap_or_default(),
         if online(d) {
-            ""
+            badge("ok", "online")
         } else {
-            " · <span class=\"bad\">offline, data bisa basi</span>"
+            badge("bad", "offline, data bisa basi")
         }
     );
-    b.push_str("<h2>Pemeriksaan</h2>");
+    let [c, h, o] = failures(&all_findings(r));
+    let _ = write!(
+        b,
+        "<div class=\"stats\">{}{}{}{}{}</div>\
+<nav><a href=\"#periksa\">Pemeriksaan</a><a href=\"#cve\">Kerentanan</a><a href=\"#alat\">Alat</a>\
+<a href=\"#event\">Event</a><a href=\"#inventaris\">Inventaris</a></nav>",
+        stat("kritis", c, "bad"),
+        stat("tinggi", h, "high"),
+        stat("lain", o, "warn"),
+        stat("CVE", d.vulns.len(), "warn"),
+        stat("KEV", kev_count(d), "bad"),
+    );
+    b.push_str("<h2 id=\"periksa\">Pemeriksaan</h2>");
     match &r.findings {
         Some(f) => findings_table(&mut b, f),
         None => b.push_str("<p class=\"warn\">Pemeriksaan pertama belum selesai.</p>"),
     }
 
-    b.push_str("<h2>Kerentanan paket</h2>");
+    b.push_str("<h2 id=\"cve\">Kerentanan paket</h2>");
     let _ = write!(b, "<p>{}</p>", vuln_cell(d));
     if !d.vulns.is_empty() {
-        b.push_str("<table><tr><th>CVE</th><th>Paket sumber</th><th>Terpasang</th><th>Diperbaiki di</th><th>CVSS / distro</th><th>ATT&amp;CK</th></tr>");
+        b.push_str("<div class=\"card scroll\"><table><tr><th>CVE</th><th>Paket sumber</th><th>Terpasang</th><th>Diperbaiki di</th><th>CVSS / distro</th><th>ATT&amp;CK</th></tr>");
         for v in d.vulns.iter().take(MAX_VULN_ROWS) {
             let _ = write!(
                 b,
                 "<tr><td title=\"{}\">{}{}</td><td>{}</td><td>{}</td><td>{}</td><td>{} {}</td><td>{}</td></tr>",
                 esc(&v.summary),
                 esc(&v.cve),
-                if v.kev { " <span class=\"bad\">KEV</span>" } else { "" },
+                if v.kev { " <span class=\"badge bad\">KEV</span>" } else { "" },
                 esc(&v.package),
                 esc(&v.installed),
                 esc(v.fixed.as_deref().unwrap_or("belum ada")),
@@ -288,7 +370,7 @@ fn device(d: &Device, events: &[Event]) -> Response {
                 technique_links(&v.attack),
             );
         }
-        b.push_str("</table>");
+        b.push_str("</table></div>");
         if d.vulns.len() > MAX_VULN_ROWS {
             let _ = write!(
                 b,
@@ -298,7 +380,7 @@ fn device(d: &Device, events: &[Event]) -> Response {
         }
     }
 
-    b.push_str("<h2>Alat tambahan</h2>");
+    b.push_str("<h2 id=\"alat\">Alat tambahan</h2>");
     if r.tools.runs.is_empty() {
         b.push_str("<p class=\"dim\">Tidak ada alat yang diaktifkan di perangkat ini.</p>");
     } else {
@@ -313,7 +395,7 @@ fn device(d: &Device, events: &[Event]) -> Response {
         findings_table(&mut b, &r.tools.findings);
     }
 
-    b.push_str("<h2>Event terbaru</h2><table><tr><th>Kapan</th><th>Jenis</th><th>ATT&amp;CK</th><th>Pesan</th></tr>");
+    b.push_str("<h2 id=\"event\">Event terbaru</h2><div class=\"card scroll\"><table><tr><th>Kapan</th><th>Jenis</th><th>ATT&amp;CK</th><th>Pesan</th></tr>");
     for e in events {
         let technique: Vec<_> = e.attack.clone().into_iter().collect();
         let _ = write!(
@@ -325,22 +407,29 @@ fn device(d: &Device, events: &[Event]) -> Response {
             esc(&e.message)
         );
     }
-    b.push_str("</table><h2>Inventaris</h2>");
-    let _ = write!(
-        b,
-        "<p>{} paket distro.</p><table><tr><th>Jenis</th><th>Nama</th><th>Versi</th></tr>",
-        r.packages.len()
-    );
+    b.push_str("</table></div><h2 id=\"inventaris\">Inventaris</h2>");
+    let _ = write!(b, "<p class=\"dim\">{} paket distro.</p>", r.packages.len());
+    let mut groups: std::collections::BTreeMap<&str, Vec<_>> = Default::default();
     for i in &r.inventory {
+        groups.entry(&i.category).or_default().push(i);
+    }
+    for (category, items) in groups {
         let _ = write!(
             b,
-            "<tr><td>{}</td><td>{}</td><td>{}</td></tr>",
-            esc(&i.category),
-            esc(&i.name),
-            esc(&i.version)
+            "<details class=\"card\"><summary>{} <span class=\"badge mute\">{}</span></summary><div class=\"scroll\"><table><tr><th>Nama</th><th>Versi</th></tr>",
+            esc(category),
+            items.len()
         );
+        for i in items {
+            let _ = write!(
+                b,
+                "<tr><td>{}</td><td>{}</td></tr>",
+                esc(&i.name),
+                esc(&i.version)
+            );
+        }
+        b.push_str("</table></div></details>");
     }
-    b.push_str("</table>");
     page(200, &esc(&d.name), &b)
 }
 
@@ -396,5 +485,116 @@ mod tests {
         assert!(!authorized(Some(&header("admin:salah")), &h));
         assert!(!authorized(Some(&header("root:rahasia")), &h));
         assert!(!authorized(None, &h));
+    }
+
+    /// Tulis halaman contoh ke `target/preview` untuk melihat tampilan:
+    /// `cargo test -p ronda-hub preview -- --ignored`
+    #[test]
+    #[ignore]
+    fn preview() {
+        use crate::vuln::DeviceVuln;
+        let finding = |id: &str, title: &str, severity, status, fix: Option<&str>| Finding {
+            id: id.into(),
+            title: title.into(),
+            status,
+            severity,
+            risk: "Contoh penjelasan risiko untuk pratinjau.".into(),
+            evidence: "yes".into(),
+            attack: vec!["T1110".into()],
+            attack_version: "v20".into(),
+            fix: fix.map(Into::into),
+            fix_disrupts_access: false,
+        };
+        let device = |id, name: &str, label: &str, os: &str, age: u64, fails: bool| Device {
+            id,
+            name: name.into(),
+            label: label.into(),
+            last_seen: Some(now() - age),
+            report: Some(Report {
+                os: os.into(),
+                hostname: name.into(),
+                agent_version: env!("CARGO_PKG_VERSION").into(),
+                findings: Some(if fails {
+                    vec![
+                        finding(
+                            "ssh-root-login",
+                            "Login root lewat SSH dibatasi",
+                            Severity::Critical,
+                            Status::Fail,
+                            Some("echo 'PermitRootLogin no'"),
+                        ),
+                        finding(
+                            "firewall",
+                            "Firewall aktif",
+                            Severity::High,
+                            Status::Fail,
+                            None,
+                        ),
+                        finding(
+                            "x11",
+                            "Penerusan X11 mati",
+                            Severity::Low,
+                            Status::Fail,
+                            None,
+                        ),
+                        finding(
+                            "bitlocker",
+                            "Disk terenkripsi",
+                            Severity::Medium,
+                            Status::Unknown,
+                            None,
+                        ),
+                    ]
+                } else {
+                    Vec::new()
+                }),
+                inventory: vec![
+                    ronda_core::Item::new("port", "tcp 0.0.0.0:22", ""),
+                    ronda_core::Item::new("mcp", "budi: moonronda", "ronda"),
+                ],
+                ..Report::default()
+            }),
+            vulns: if fails && os == "linux" {
+                vec![DeviceVuln {
+                    cve: "CVE-2024-6387".into(),
+                    id: "x".into(),
+                    package: "openssh".into(),
+                    installed: "1:8.9p1-3".into(),
+                    fixed: Some("1:8.9p1-3ubuntu0.10".into()),
+                    cvss: Some(8.1),
+                    priority: Some("high".into()),
+                    kev: true,
+                    attack: vec!["T1190".into()],
+                    summary: String::new(),
+                }]
+            } else {
+                Vec::new()
+            },
+            vuln_ts: (os == "linux").then(now),
+            vuln_note: String::new(),
+            vuln_input: String::new(),
+        };
+        let devices = || {
+            vec![
+                device(1, "server-web", "produksi", "linux", 40, true),
+                device(2, "pc-kasir", "toko", "windows", 90, false),
+                device(3, "mac-desain", "kantor", "macos", 7200, false),
+                device(4, "db-utama", "produksi", "linux", 30, false),
+            ]
+        };
+        let events = [Event::new(
+            "login_failed",
+            "journald",
+            "Failed password for root from 10.0.0.5",
+            Some("T1110"),
+        )];
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/preview");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("index.html"), index(devices()).body).unwrap();
+        std::fs::write(
+            dir.join("device.html"),
+            super::device(&devices()[0], &events).body,
+        )
+        .unwrap();
     }
 }

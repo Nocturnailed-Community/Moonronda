@@ -78,6 +78,23 @@ fn create_dir(dir: &Path) -> Result<()> {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))?;
     }
+    // Direktori ini berisi kunci CA: hanya pembuatnya, SYSTEM, dan Administrators.
+    #[cfg(windows)]
+    {
+        let var = |k: &str| std::env::var(k).with_context(|| format!("{k} tidak ada"));
+        let user = format!("{}\\{}:(OI)(CI)F", var("USERDOMAIN")?, var("USERNAME")?);
+        let path = dir.display().to_string();
+        let args = [
+            path.as_str(),
+            "/inheritance:r",
+            "/grant:r",
+            user.as_str(),
+            "*S-1-5-18:(OI)(CI)F",
+            "*S-1-5-32-544:(OI)(CI)F",
+        ];
+        ronda_core::exec::stdout("icacls", &args)
+            .map_err(|e| anyhow::anyhow!("gagal membatasi akses {path}: {e}"))?;
+    }
     Ok(())
 }
 

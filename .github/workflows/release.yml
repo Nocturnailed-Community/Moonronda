@@ -1,0 +1,75 @@
+name: Rilis
+# Tag v* membuat draf rilis. PR yang mengubah pengemasan hanya menguji pembuatan paket.
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - scripts/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, linux: true }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, linux: true }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+          - { os: macos-15-intel, target: x86_64-apple-darwin }
+          # Dibangun silang di runner Intel karena antrean runner arm64 sering penuh.
+          - { os: macos-15-intel, target: aarch64-apple-darwin }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Bangun paket Linux statis (musl)
+        if: matrix.linux
+        # Lewat docker: action JavaScript tidak jalan di container Alpine pada runner arm64.
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src rust:alpine sh -c '
+            apk add --no-cache musl-dev gcc >/dev/null &&
+            cargo build --release --locked --target ${{ matrix.target }} &&
+            sh scripts/package.sh ${{ matrix.target }}'
+      - name: Uji paket Linux
+        if: matrix.linux
+        run: |
+          mkdir /tmp/uji && tar xzf dist/*.tar.gz -C /tmp/uji
+          cd /tmp/uji/*
+          ./ronda --version && ./rondad --version && ./ronda-hub --version
+          sudo sh scripts/install.sh && sudo ronda scan && sudo sh scripts/install.sh --uninstall
+      - name: Bangun paket Windows atau macOS
+        if: ${{ !matrix.linux }}
+        shell: bash
+        run: |
+          rustup target add ${{ matrix.target }}
+          cargo build --release --locked --target ${{ matrix.target }}
+          sh scripts/package.sh ${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: dist/*
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksum dan draf rilis
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist && sha256sum moonronda-* > SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag \
+            --title "Moonronda $GITHUB_REF_NAME" --notes-file CHANGELOG.md
