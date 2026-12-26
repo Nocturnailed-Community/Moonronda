@@ -1,28 +1,37 @@
-# Catatan rilis
+# Release notes
+
+## 0.3.0
+
+- **Windows and macOS vulnerabilities** on the Hub: Windows builds against Microsoft's Security Update Guide, macOS
+  versions against Apple security releases (from the community SOFA feed). Operating system only, not apps.
+  Update the agents so they report their version.
+- **`ronda-hub mcp`**: a read-only MCP server over all devices on the Hub.
+- **`ronda dns`**: block known malware domains through the hosts file, reversibly.
+- **Proposed fixes:** AI agents can propose a built-in fix through `ronda mcp`; you review it with
+  `ronda fix --proposed`, which shows the command and asks.
+- **English everywhere:** `ronda`, `ronda-hub`, the Hub dashboard, and check titles. Terminal status words are now
+  `PASS`, `FAIL`, and `SKIP` (JSON output is unchanged).
 
 ## 0.2.0
 
-- **Aplikasi desktop** untuk Windows, macOS, dan Linux: temuan, integritas, inventaris, riwayat, notifikasi,
-  asisten AI, scan web OWASP, kerentanan dependensi, daftar server, pencari rahasia, dan laporan untuk tim IT.
-- **Untuk developer:** `ronda secrets`, `ronda deps`, `ronda web`, dan server MCP hanya-baca (`ronda mcp`).
-- **Untuk IT support:** `ronda report`.
-- **Notifikasi** ke Telegram, Discord, dan email (`ronda notify`, daemon, dan desktop).
-- **Server:** pemasangan banyak VPS dan pembatasan SSH serta database lewat WireGuard.
-- Lisensi **Apache-2.0**.
-- **Moonronda Hub**: dashboard web, agen mTLS yang hanya membuka koneksi keluar, pendaftaran dan pencabutan perangkat.
-- **Kerentanan paket Linux** lewat OSV.dev dan CISA KEV (Ubuntu, Debian, Rocky Linux, AlmaLinux).
-- **Adapter Lynis dan OSV-Scanner**, mati secara bawaan.
-- **Dashboard baru**: ringkasan angka, lencana status, mode gelap, inventaris yang bisa dilipat.
-- **CLI berwarna** (mati otomatis jika bukan terminal atau `NO_COLOR` diisi).
-- Pengerasan Hub: tenggat jabat tangan TLS 10 detik, batas ukuran data per perangkat, ACL direktori data di Windows.
+- **Desktop app** for Windows, macOS, and Linux: findings, integrity, inventory, history, notifications, AI assistant,
+  OWASP web scan, dependency vulnerabilities, server list, secret finder, and a report for IT teams.
+- **For developers:** `ronda secrets`, `ronda deps`, `ronda web`, and a read-only MCP server (`ronda mcp`).
+- **For IT support:** `ronda report`.
+- **Notifications** to Telegram, Discord, and email (`ronda notify`, daemon, and desktop).
+- **Servers:** install on many VPSs, and limit SSH and databases to WireGuard.
+- **Apache-2.0** license.
+- **Moonronda Hub**: web dashboard, outbound-only mTLS agents, device enrollment and revocation.
+- **Linux package vulnerabilities** through OSV.dev and CISA KEV (Ubuntu, Debian, Rocky Linux, AlmaLinux).
+- **Lynis and OSV-Scanner adapters**, off by default.
 
 ## 0.1.0
 
-- CLI `ronda` dan daemon `rondad` untuk Linux, Windows, dan macOS.
-- Pemeriksaan keamanan, integritas berkas, inventaris, dan log keamanan.
+- The `ronda` CLI and `rondad` daemon for Linux, Windows, and macOS.
+- Security checks, file integrity, inventory, and security logs.
 
-## Yang perlu diketahui
+## Good to know
 
-- Biner belum ditandatangani; Windows SmartScreen dan macOS Gatekeeper akan memperingatkan.
-  Cocokkan unduhan dengan `SHA256SUMS`.
-- Dashboard Hub masih satu akun tanpa MFA. Jangan dibuka ke internet.
+- Binaries are not signed yet; Windows SmartScreen and macOS Gatekeeper will warn you. Compare downloads with
+  `SHA256SUMS`.
+- The Hub dashboard has a single account without MFA. Do not expose it to the internet.
