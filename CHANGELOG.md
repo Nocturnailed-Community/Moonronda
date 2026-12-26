@@ -2,6 +2,11 @@
 
 ## 0.2.0
 
+- **Aplikasi desktop** untuk Windows, macOS, dan Linux: temuan, integritas, inventaris, riwayat, notifikasi,
+  asisten AI, scan web OWASP, kerentanan dependensi, daftar server, pencari rahasia, dan laporan untuk tim IT.
+- **Untuk developer:** `ronda secrets`, `ronda deps`, `ronda web`, dan server MCP hanya-baca (`ronda mcp`).
+- **Untuk IT support:** `ronda report`.
+- **Server:** pemasangan banyak VPS dan pembatasan SSH serta database lewat WireGuard.
 - Lisensi **Apache-2.0**.
 - **Moonronda Hub**: dashboard web, agen mTLS yang hanya membuka koneksi keluar, pendaftaran dan pencabutan perangkat.
 - **Kerentanan paket Linux** lewat OSV.dev dan CISA KEV (Ubuntu, Debian, Rocky Linux, AlmaLinux).

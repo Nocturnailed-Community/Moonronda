@@ -97,11 +97,19 @@ Cara memakai Hub ada di [docs/hub.md](docs/hub.md).
 
 ![Dashboard Moonronda Hub dengan data contoh](docs/images/dashboard.jpg)
 
-## Pasang dari paket rilis
+## Unduh
 
-Belum ada rilis; untuk saat ini pasang dari sumber. Setelah terbit, unduh paket untuk sistem Anda dari halaman Releases, cocokkan dengan `SHA256SUMS`, ekstrak, lalu
-jalankan `sudo sh scripts/install.sh` (Linux, macOS) atau `scripts\install.ps1` (PowerShell
-administrator). Biner belum ditandatangani.
+Ambil dari halaman [Releases](https://github.com/Nocturnailed-Community/Moonronda/releases) dan cocokkan dengan
+`SHA256SUMS`. Semua berkas **belum ditandatangani**, jadi sistem akan memperingatkan.
+
+| Aplikasi desktop | Berkas | Saat diperingatkan |
+| --- | --- | --- |
+| Windows | `moonronda-desktop-…-windows-x64.exe` atau `.msi` | SmartScreen: **More info** → **Run anyway** |
+| macOS | `…-macos-apple-silicon.dmg` atau `…-macos-intel.dmg` | **System Settings** → **Privacy & Security** → **Open Anyway** |
+| Linux | `…-linux-x64.AppImage`, `.deb`, atau `.rpm` | AppImage: `chmod +x` dulu |
+
+Program baris perintah (`ronda`, `rondad`, `ronda-hub`) ada di paket `.zip` dan `.tar.gz`: ekstrak, lalu jalankan
+`sudo sh scripts/install.sh` (Linux, macOS) atau `scripts\install.ps1` (PowerShell administrator).
 
 ## Pasang dari sumber
 

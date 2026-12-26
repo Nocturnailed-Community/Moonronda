@@ -12,7 +12,10 @@ berarti pemeriksaan itu lolos.
 
 ## Pasang
 
-Belum ada rilis; pasang dari sumber (butuh Rust stabil dan compiler C):
+Aplikasi desktop dan paket siap pakai ada di halaman
+[Releases](https://github.com/Nocturnailed-Community/Moonronda/releases); lihat [README](../README.md#unduh).
+
+Atau pasang dari sumber (butuh Rust stabil dan compiler C):
 
 ```sh
 git clone https://github.com/Nocturnailed-Community/Moonronda
