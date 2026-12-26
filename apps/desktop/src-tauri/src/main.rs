@@ -163,7 +163,7 @@ async fn notify_send(items: Vec<kirim::Alert>) -> Result<(), String> {
 fn finding(id: &str) -> Result<ronda_core::Finding, String> {
     ronda_checks::find(id)
         .map(ronda_checks::run_check)
-        .ok_or_else(|| "pemeriksaan tidak dikenal".into())
+        .ok_or_else(|| "unknown check".into())
 }
 
 #[tauri::command]
@@ -205,5 +205,5 @@ fn main() {
             notify_send
         ])
         .run(tauri::generate_context!())
-        .expect("gagal menjalankan Moonronda");
+        .expect("failed to run Moonronda");
 }

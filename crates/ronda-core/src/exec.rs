@@ -40,7 +40,7 @@ pub fn resolve(program: &str) -> Option<PathBuf> {
 }
 
 pub fn run(program: &str, args: &[&str], timeout: Duration) -> Result<Output, String> {
-    let path = resolve(program).ok_or_else(|| format!("{program} tidak ditemukan"))?;
+    let path = resolve(program).ok_or_else(|| format!("{program} not found"))?;
     let mut cmd = Command::new(path);
     cmd.args(args);
     run_command(cmd, program, timeout)
@@ -89,7 +89,7 @@ pub fn run_command(mut cmd: Command, program: &str, timeout: Duration) -> Result
             let _ = child.kill();
             let _ = child.wait();
             return Err(format!(
-                "{program} melewati batas waktu {} detik",
+                "{program} exceeded the {} second limit",
                 timeout.as_secs()
             ));
         }
@@ -122,7 +122,7 @@ pub fn stdout(program: &str, args: &[&str]) -> Result<String, String> {
         Ok(o.stdout)
     } else {
         Err(format!(
-            "{program} keluar {}: {}",
+            "{program} exited {}: {}",
             o.code,
             first_line(&o.stderr)
         ))

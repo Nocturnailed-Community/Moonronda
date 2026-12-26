@@ -71,10 +71,10 @@ fn split(url: &str) -> Result<(String, String), String> {
     let (scheme, rest) = url
         .split_once("://")
         .filter(|(s, _)| *s == "http" || *s == "https")
-        .ok_or("alamat harus diawali http:// atau https://")?;
+        .ok_or("the address must start with http:// or https://")?;
     let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
     if host.is_empty() || host.contains('@') || host.contains(char::is_whitespace) {
-        return Err("nama host tidak valid".into());
+        return Err("invalid host name".into());
     }
     Ok((format!("{scheme}://{host}"), format!("/{path}")))
 }
@@ -114,7 +114,7 @@ impl Scan {
 /// Berkas yang tidak boleh bisa diunduh, dengan ciri isi supaya halaman 404 ramah tidak terhitung.
 type Signature = fn(&str) -> bool;
 const EXPOSED: &[(&str, &str, Signature)] = &[
-    ("/.env", "Berkas .env", |b| {
+    ("/.env", ".env file", |b| {
         !b.trim_start().starts_with('<')
             && b.lines().any(|l| {
                 l.split_once('=').is_some_and(|(k, _)| {
@@ -127,7 +127,7 @@ const EXPOSED: &[(&str, &str, Signature)] = &[
     ("/.git/HEAD", "Repositori .git", |b| {
         b.starts_with("ref: refs/")
     }),
-    ("/server-status", "Halaman server-status", |b| {
+    ("/server-status", "server-status page", |b| {
         b.contains("Apache Server Status")
     }),
     ("/phpinfo.php", "phpinfo()", |b| {
@@ -151,7 +151,10 @@ pub fn scan(target: &str) -> Result<Vec<Finding>, String> {
         let mut found = scan_url(&format!("http://{host}"))
             .map_err(|plain| format!("https: {secure}; http: {plain}"))?;
         if let Some(f) = found.iter_mut().find(|f| f.id.starts_with("web:https:")) {
-            f.evidence = format!("HTTPS gagal: {secure}").chars().take(300).collect();
+            f.evidence = format!("HTTPS failed: {secure}")
+                .chars()
+                .take(300)
+                .collect();
         }
         Ok(found)
     })
@@ -198,24 +201,24 @@ fn scan_url(url: &str) -> Result<Vec<Finding>, String> {
     s.add(
         "https",
         "A02",
-        "Lalu lintas dipaksa ke HTTPS",
+        "Traffic is forced to HTTPS",
         High,
         https && redirected,
-        "Sandi dan sesi bisa disadap di jaringan.",
+        "Passwords and sessions can be intercepted on the network.",
         match (&plain, https) {
-            (_, false) => "situs diperiksa lewat http://".to_string(),
+            (_, false) => "the site was checked over http://".to_string(),
             (Some(p), _) => format!("http:// menjawab {}", p.status),
-            (None, _) => "port HTTP tertutup".to_string(),
+            (None, _) => "HTTP port is closed".to_string(),
         },
     );
     if https {
         s.add(
             "hsts",
             "A02",
-            "HSTS dipasang",
+            "HSTS is set",
             Medium,
             page.header("strict-transport-security").is_some(),
-            "Kunjungan pertama bisa diturunkan ke HTTP.",
+            "The first visit can be downgraded to HTTP.",
             "header Strict-Transport-Security",
         );
     }
@@ -227,10 +230,10 @@ fn scan_url(url: &str) -> Result<Vec<Finding>, String> {
     s.add(
         "csp",
         "A05",
-        "Content-Security-Policy dipasang",
+        "Content-Security-Policy is set",
         Medium,
         !csp.is_empty(),
-        "Dampak celah XSS lebih besar tanpa CSP.",
+        "An XSS flaw does more damage without CSP.",
         "header Content-Security-Policy",
     );
     s.add(
@@ -240,25 +243,25 @@ fn scan_url(url: &str) -> Result<Vec<Finding>, String> {
         Low,
         page.header("x-content-type-options")
             .is_some_and(|v| v.eq_ignore_ascii_case("nosniff")),
-        "Browser bisa menebak jenis berkas dan menjalankannya sebagai skrip.",
+        "The browser may guess the file type and run it as a script.",
         "header X-Content-Type-Options",
     );
     s.add(
         "frame",
         "A05",
-        "Halaman tidak bisa dibingkai situs lain",
+        "Other sites cannot frame the page",
         Medium,
         page.header("x-frame-options").is_some() || csp.contains("frame-ancestors"),
-        "Pengguna bisa ditipu mengklik lewat bingkai tersembunyi (clickjacking).",
-        "header X-Frame-Options atau CSP frame-ancestors",
+        "Users can be tricked into clicking through a hidden frame (clickjacking).",
+        "X-Frame-Options header or CSP frame-ancestors",
     );
     s.add(
         "referrer",
         "A05",
-        "Referrer-Policy dipasang",
+        "Referrer-Policy is set",
         Low,
         page.header("referrer-policy").is_some(),
-        "Alamat halaman internal bisa bocor ke situs lain.",
+        "Internal page addresses can leak to other sites.",
         "header Referrer-Policy",
     );
 
@@ -271,12 +274,12 @@ fn scan_url(url: &str) -> Result<Vec<Finding>, String> {
         })
         .collect();
     s.add(
-        "versi",
+        "version",
         "A05",
-        "Versi server tidak diumumkan",
+        "Server version is not advertised",
         Low,
         version.is_empty(),
-        "Penyerang lebih mudah mencari celah untuk versi itu.",
+        "Attackers can more easily find flaws for that version.",
         version.join("; "),
     );
 
@@ -302,7 +305,7 @@ fn scan_url(url: &str) -> Result<Vec<Finding>, String> {
                 missing.push("SameSite");
             }
             // Hanya nama cookie; nilainya tidak pernah dicatat.
-            (!missing.is_empty()).then(|| format!("{name} tanpa {}", missing.join(", ")))
+            (!missing.is_empty()).then(|| format!("{name} without {}", missing.join(", ")))
         })
         .collect();
     s.add(
@@ -311,7 +314,7 @@ fn scan_url(url: &str) -> Result<Vec<Finding>, String> {
         "Cookie dilindungi",
         Medium,
         weak.is_empty(),
-        "Sesi bisa dicuri lewat skrip atau jaringan.",
+        "The session can be stolen by a script or on the network.",
         weak.join("; "),
     );
 
@@ -320,10 +323,10 @@ fn scan_url(url: &str) -> Result<Vec<Finding>, String> {
     s.add(
         "cors",
         "A01",
-        "CORS tidak menerima sembarang asal",
+        "CORS does not accept any origin",
         if credentials { High } else { Low },
         !reflected,
-        "Situs lain bisa membaca data atas nama pengguna.",
+        "Other sites can read data on the user's behalf.",
         if reflected {
             "asal palsu dipantulkan kembali"
         } else {
@@ -333,26 +336,26 @@ fn scan_url(url: &str) -> Result<Vec<Finding>, String> {
     s.add(
         "listing",
         "A05",
-        "Daftar isi direktori dimatikan",
+        "Directory listing is off",
         Medium,
         !(page.status == 200 && page.body.contains("<title>Index of /")),
-        "Berkas yang tidak dimaksudkan bisa ditelusuri.",
+        "Files not meant to be public can be browsed.",
         "",
     );
 
     for (file, name, matches) in EXPOSED {
         let found = get(&format!("{origin}{file}"))?;
         s.add(
-            &format!("terbuka{}", file.replace('/', "-")),
+            &format!("exposed{}", file.replace('/', "-")),
             "A05",
-            &format!("{name} tidak bisa diunduh"),
+            &format!("{name} cannot be downloaded"),
             if file.starts_with("/.") {
                 Critical
             } else {
                 High
             },
             !(found.status == 200 && matches(&found.body)),
-            "Rahasia, kode sumber, atau konfigurasi bisa bocor.",
+            "Secrets, source code, or configuration can leak.",
             // Isi berkas tidak disalin ke laporan.
             format!("GET {file} menjawab {}", found.status),
         );
@@ -415,11 +418,11 @@ mod tests {
             "csp",
             "nosniff",
             "frame",
-            "versi",
+            "version",
             "cookie",
             "cors",
-            "terbuka-.env",
-            "terbuka-.git-HEAD",
+            "exposed-.env",
+            "exposed-.git-HEAD",
         ] {
             assert_eq!(status(&f, id), Status::Fail, "{id}");
         }

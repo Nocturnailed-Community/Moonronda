@@ -21,14 +21,14 @@ pub const IGNORE: &str = "ronda:abaikan";
 
 /// (awalan, panjang sisa minimum, nama)
 const TOKENS: [(&str, usize, &str); 8] = [
-    ("AKIA", 16, "Kunci akses AWS"),
-    ("ghp_", 30, "Token GitHub"),
-    ("gho_", 30, "Token GitHub"),
-    ("github_pat_", 30, "Token GitHub"),
-    ("sk-", 20, "Kunci API (sk-)"),
-    ("AIza", 35, "Kunci API Google"),
-    ("xoxb-", 20, "Token Slack"),
-    ("xoxp-", 20, "Token Slack"),
+    ("AKIA", 16, "AWS access key"),
+    ("ghp_", 30, "GitHub token"),
+    ("gho_", 30, "GitHub token"),
+    ("github_pat_", 30, "GitHub token"),
+    ("sk-", 20, "API key (sk-)"),
+    ("AIza", 35, "Google API key"),
+    ("xoxb-", 20, "Slack token"),
+    ("xoxp-", 20, "Slack token"),
 ];
 
 const NAMES: [&str; 6] = ["password", "passwd", "secret", "api_key", "apikey", "token"];
@@ -97,7 +97,7 @@ fn inspect(line: &str, env_file: bool) -> Option<(&'static str, String)> {
     let begin = "-----BEGIN";
     let end = "PRIVATE KEY-----";
     if line.contains(begin) && line.contains(end) {
-        return Some(("Kunci privat", "----…".into()));
+        return Some(("Private key", "----…".into()));
     }
     let words = line.split(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_'));
     for word in words {
@@ -110,7 +110,7 @@ fn inspect(line: &str, env_file: bool) -> Option<(&'static str, String)> {
             }
         }
     }
-    assignment(line, env_file).map(|v| ("Sandi atau token tertulis", mask(v)))
+    assignment(line, env_file).map(|v| ("Hard-coded password or token", mask(v)))
 }
 
 fn walk(dir: &Path, depth: u8, out: &mut Vec<PathBuf>) {
@@ -142,7 +142,7 @@ pub fn scan(target: &Path) -> Result<Report, String> {
     } else if target.is_dir() {
         walk(target, 12, &mut paths);
     } else {
-        return Err(format!("{}: tidak ditemukan", target.display()));
+        return Err(format!("{}: not found", target.display()));
     }
     paths.sort();
     let mut report = Report {

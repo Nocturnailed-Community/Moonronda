@@ -107,7 +107,7 @@ pub fn load(dir: &Path) -> Result<Option<Config>, String> {
         Ok(bytes) => serde_json::from_slice(&bytes)
             .map(Some)
             // Pesan serde bisa memuat isi berkas, jadi hanya posisinya.
-            .map_err(|e| format!("{}: JSON salah di baris {}", path.display(), e.line())),
+            .map_err(|e| format!("{}: invalid JSON at line {}", path.display(), e.line())),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(format!("{}: {e}", path.display())),
     }
@@ -136,7 +136,7 @@ pub fn init(dir: &Path, system: bool) -> Result<PathBuf, String> {
         ];
         if let Err(e) = exec::stdout("icacls", &acl) {
             let _ = std::fs::remove_file(&path);
-            return Err(format!("gagal membatasi akses {target}: {e}"));
+            return Err(format!("could not restrict access to {target}: {e}"));
         }
     }
     let template = serde_json::to_vec_pretty(&Config::default()).map_err(|e| e.to_string())?;
@@ -157,9 +157,9 @@ fn post(url: &str, body: serde_json::Value, secret: &str) -> Result<(), String> 
         .into();
     match agent.post(url).send_json(body) {
         Ok(r) if r.status().is_success() => Ok(()),
-        Ok(r) => Err(format!("ditolak: HTTP {}", r.status().as_u16())),
-        Err(ureq::Error::StatusCode(code)) => Err(format!("ditolak: HTTP {code}")),
-        Err(e) => Err(format!("gagal mengirim: {e}").replace(secret, "***")),
+        Ok(r) => Err(format!("rejected: HTTP {}", r.status().as_u16())),
+        Err(ureq::Error::StatusCode(code)) => Err(format!("rejected: HTTP {code}")),
+        Err(e) => Err(format!("could not send: {e}").replace(secret, "***")),
     }
 }
 
@@ -169,7 +169,7 @@ fn telegram(base: &str, t: &Telegram, text: &str) -> Result<(), String> {
         .chars()
         .all(|c| c.is_ascii_alphanumeric() || ":_-".contains(c))
     {
-        return Err("token bot tidak valid".into());
+        return Err("invalid bot token".into());
     }
     post(
         &format!("{base}/bot{}/sendMessage", t.token),
@@ -187,7 +187,7 @@ fn discord(webhook: &str, text: &str) -> Result<(), String> {
         is_local(authority.rsplit_once(':').map_or(authority, |a| a.0))
     });
     if !official && !local {
-        return Err("alamat webhook harus https://discord.com/api/webhooks/…".into());
+        return Err("the webhook address must be https://discord.com/api/webhooks/…".into());
     }
     post(
         webhook,
@@ -201,14 +201,14 @@ fn mailbox(address: &str) -> Result<Mailbox, String> {
     address
         .trim()
         .parse()
-        .map_err(|_| format!("alamat email tidak valid: {}", address.trim()))
+        .map_err(|_| format!("invalid email address: {}", address.trim()))
 }
 
 fn email(e: &Email, text: &str) -> Result<(), String> {
     let from = if e.from.is_empty() { &e.user } else { &e.from };
     let mut message = Message::builder()
         .from(mailbox(from)?)
-        .subject("Peringatan Moonronda")
+        .subject("Moonronda alert")
         .header(ContentType::TEXT_PLAIN);
     for to in e.to.split(',').filter(|t| !t.trim().is_empty()) {
         message = message.to(mailbox(to)?);
@@ -231,7 +231,7 @@ fn email(e: &Email, text: &str) -> Result<(), String> {
     match builder.build().send(&message) {
         Ok(_) => Ok(()),
         Err(err) => {
-            let mut why = format!("gagal mengirim: {err}");
+            let mut why = format!("could not send: {err}");
             if !e.password.is_empty() {
                 why = why.replace(&e.password, "***");
             }
@@ -243,20 +243,20 @@ fn email(e: &Email, text: &str) -> Result<(), String> {
 fn host() -> String {
     exec::stdout("hostname", &[])
         .map(|h| exec::first_line(&h))
-        .unwrap_or_else(|_| "perangkat ini".into())
+        .unwrap_or_else(|_| "this device".into())
 }
 
 /// Judul pesan beserta barisnya.
 pub fn message(lines: &[String]) -> String {
-    format!("Moonronda di {}:\n{}", host(), lines.join("\n"))
+    format!("Moonronda on {}:\n{}", host(), lines.join("\n"))
 }
 
 pub fn line(severity: Severity, text: &str) -> String {
     let label = match severity {
-        Severity::Critical => "kritis",
-        Severity::High => "tinggi",
-        Severity::Medium => "sedang",
-        Severity::Low => "rendah",
+        Severity::Critical => "critical",
+        Severity::High => "high",
+        Severity::Medium => "medium",
+        Severity::Low => "low",
     };
     format!("- [{label}] {text}")
 }
@@ -360,7 +360,7 @@ mod tests {
 
         let (url, server) = http("401 Unauthorized");
         let error = discord(&format!("{url}/hook"), "@everyone").unwrap_err();
-        assert_eq!(error, "ditolak: HTTP 401");
+        assert_eq!(error, "rejected: HTTP 401");
         let request = server.join().unwrap();
         assert_eq!(
             body(&request)["allowed_mentions"]["parse"],
@@ -414,7 +414,7 @@ mod tests {
         email(&e, "halo").unwrap();
         let seen = server.join().unwrap();
         assert!(seen.contains("RCPT TO:<admin@contoh.com>"));
-        assert!(seen.contains("Subject: Peringatan Moonronda"));
+        assert!(seen.contains("Subject: Moonronda alert"));
     }
 
     #[test]
@@ -438,9 +438,9 @@ mod tests {
             None,
             Severity::High,
         );
-        assert_eq!(lines, ["- [tinggi] SSH root"]);
+        assert_eq!(lines, ["- [high] SSH root"]);
         let new = Event::new("incident", "log", "gagal login beruntun", None);
         let (lines, _) = pending(&[finding], &[old, new], Some(&seen), Severity::High);
-        assert_eq!(lines, ["- [kritis] gagal login beruntun"]);
+        assert_eq!(lines, ["- [critical] gagal login beruntun"]);
     }
 }

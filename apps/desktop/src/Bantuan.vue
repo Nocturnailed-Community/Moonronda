@@ -27,19 +27,19 @@ async function copy() {
 
 <template>
   <section>
-    <h1>Bantuan IT</h1>
+    <h1>IT support</h1>
     <div class="tile">
-      <label>Laporan diagnosis</label>
-      <p>Sistem, memori, disk, jaringan, port beserta programnya, dan temuan keamanan. Tidak ada yang dikirim otomatis.</p>
+      <label>Diagnostic report</label>
+      <p>System, memory, disks, network, ports with their programs, and security findings. Nothing is sent automatically.</p>
       <div>
-        <button class="solid" :disabled="busy" @click="make">{{ busy ? 'Mengumpulkan…' : 'Buat laporan' }}</button>
-        <button v-if="report" @click="copy">{{ copied ? 'Tersalin' : 'Salin laporan' }}</button>
+        <button class="solid" :disabled="busy" @click="make">{{ busy ? 'Collecting…' : 'Create report' }}</button>
+        <button v-if="report" @click="copy">{{ copied ? 'Copied' : 'Copy report' }}</button>
       </div>
     </div>
     <p v-if="error" class="bad">{{ error }}</p>
     <template v-if="report">
-      <p class="note">Baca dulu sebelum dikirim: laporan memuat nama perangkat, alamat IP, dan daftar program. Anda boleh menghapus bagian yang tidak perlu.</p>
-      <textarea v-model="report" aria-label="Isi laporan" spellcheck="false"></textarea>
+      <p class="note">Read it before sending: the report contains the device name, IP addresses, and a list of programs. You may delete anything that is not needed.</p>
+      <textarea v-model="report" aria-label="Report text" spellcheck="false"></textarea>
     </template>
   </section>
 </template>

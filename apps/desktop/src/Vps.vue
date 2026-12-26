@@ -9,9 +9,9 @@ watch(servers, (v) => localStorage.setItem('vps', JSON.stringify(v)), { deep: tr
 // `ssh`: bisa dipasangi agen. Layanan terkelola hanya bisa diperiksa dari luar.
 const kinds = {
   vps: { name: 'VPS', ssh: true },
-  cloud: { name: 'Cloud (VM)', ssh: true, tip: 'Periksa juga security group atau firewall di panel penyedia cloud.' },
-  fisik: { name: 'Server fisik / on-premise', ssh: true, tip: 'Periksa juga aturan router atau firewall kantor.' },
-  kelola: { name: 'Layanan terkelola (tanpa SSH)', ssh: false, tip: 'Hanya bisa diperiksa dari luar: cek port dan scan web. Tidak bisa dipasangi agen.' },
+  cloud: { name: 'Cloud (VM)', ssh: true, tip: 'Also check the security group or firewall in your cloud provider panel.' },
+  fisik: { name: 'Physical / on-premises server', ssh: true, tip: 'Also check the router or office firewall rules.' },
+  kelola: { name: 'Managed service (no SSH)', ssh: false, tip: 'Can only be checked from outside: port check and web scan. No agent can be installed.' },
 }
 // Entri lama belum punya jenis.
 const kindOf = (s) => kinds[s.kind] ?? kinds.vps
@@ -32,7 +32,7 @@ function add() {
   const h = host.value.trim()
   const u = login.value.trim()
   const ssh = kinds[kind.value].ssh
-  if (!safe(h, ':') || (ssh && !safe(u, '_'))) return (error.value = 'Isi pengguna dan domain/IP tanpa spasi atau tanda khusus.')
+  if (!safe(h, ':') || (ssh && !safe(u, '_'))) return (error.value = 'Enter a user and a domain/IP without spaces or special characters.')
   error.value = ''
   if (!servers.value.some((s) => s.host === h)) servers.value.push({ kind: kind.value, login: ssh ? u : '', host: h })
   host.value = ''
@@ -54,7 +54,7 @@ async function copy(key, text) {
   await navigator.clipboard.writeText(text)
   copied.value = key
 }
-const install = (s) => `sh scripts/add-vps.sh <paket-linux.tar.gz> <direktori-data-hub> ${s.login}@${s.host}`
+const install = (s) => `sh scripts/add-vps.sh <linux-package.tar.gz> <hub-data-dir> ${s.login}@${s.host}`
 const lock = 'sudo sh wg-protect.sh lock 22,5432'
 const open = (h) => (ports[h] ?? []).filter((p) => p.open)
 </script>
@@ -63,40 +63,40 @@ const open = (h) => (ports[h] ?? []).filter((p) => p.open)
   <section>
     <h1>Server</h1>
     <div class="tile form">
-      <label for="alamat">Tambah server</label>
+      <label for="alamat">Add a server</label>
       <form class="actions" @submit.prevent="add">
-        <select v-model="kind" aria-label="Jenis server">
+        <select v-model="kind" aria-label="Server type">
           <option v-for="(k, id) in kinds" :key="id" :value="id">{{ k.name }}</option>
         </select>
-        <input v-if="kinds[kind].ssh" v-model="login" aria-label="Pengguna SSH" placeholder="pengguna SSH" style="flex: 0 0 140px; min-width: 0" />
-        <input id="alamat" v-model="host" placeholder="domain atau IP" />
-        <button :disabled="!host.trim()">Tambah</button>
+        <input v-if="kinds[kind].ssh" v-model="login" aria-label="SSH user" placeholder="SSH user" style="flex: 0 0 140px; min-width: 0" />
+        <input id="alamat" v-model="host" placeholder="domain or IP" />
+        <button :disabled="!host.trim()">Add</button>
       </form>
-      <label class="check actions"><input v-model="authorized" type="checkbox" /> Saya berwenang memeriksa server-server ini</label>
-      <p class="dim">Daftar disimpan di komputer ini. Aplikasi tidak membuka SSH dan tidak menyimpan sandi atau kunci.</p>
+      <label class="check actions"><input v-model="authorized" type="checkbox" /> I am authorized to test these servers</label>
+      <p class="dim">The list is stored on this computer. The app does not open SSH and keeps no passwords or keys.</p>
     </div>
     <p v-if="error" class="bad">{{ error }}</p>
-    <p v-if="!servers.length" class="note">Belum ada server.</p>
+    <p v-if="!servers.length" class="note">No servers yet.</p>
 
     <div v-for="(s, i) in servers" :key="s.host" class="tile">
       <label>{{ kindOf(s).name }} · {{ s.login ? `${s.login}@` : '' }}{{ s.host }}</label>
       <div>
-        <button class="solid" :disabled="!authorized || busy[s.host]" @click="check(s.host)">{{ busy[s.host] ? 'Mengecek…' : 'Cek port' }}</button>
-        <button @click="emit('web', s.host)">Scan web</button>
-        <button v-if="kindOf(s).ssh" @click="copy('pasang' + s.host, install(s))">{{ copied === 'pasang' + s.host ? 'Tersalin' : 'Salin perintah pasang' }}</button>
-        <button v-if="kindOf(s).ssh" @click="copy('kunci' + s.host, lock)">{{ copied === 'kunci' + s.host ? 'Tersalin' : 'Salin perintah WireGuard' }}</button>
-        <button @click="servers.splice(i, 1)">Hapus</button>
+        <button class="solid" :disabled="!authorized || busy[s.host]" @click="check(s.host)">{{ busy[s.host] ? 'Checking…' : 'Check ports' }}</button>
+        <button @click="emit('web', s.host)">Web scan</button>
+        <button v-if="kindOf(s).ssh" @click="copy('pasang' + s.host, install(s))">{{ copied === 'pasang' + s.host ? 'Copied' : 'Copy install command' }}</button>
+        <button v-if="kindOf(s).ssh" @click="copy('kunci' + s.host, lock)">{{ copied === 'kunci' + s.host ? 'Copied' : 'Copy WireGuard command' }}</button>
+        <button @click="servers.splice(i, 1)">Remove</button>
       </div>
       <p v-if="kindOf(s).tip" class="dim">{{ kindOf(s).tip }}</p>
       <template v-if="ports[s.host]">
-        <p v-if="!open(s.host).length">Tidak ada port yang diperiksa terbuka dari komputer ini.</p>
+        <p v-if="!open(s.host).length">None of the checked ports is open from this computer.</p>
         <p v-for="p in open(s.host)" :key="p.port">
-          <i :class="p.risky ? 'high' : 'ok'"></i>{{ p.port }} {{ p.service }} terbuka<span v-if="p.risky" class="bad"> · sebaiknya tidak terbuka ke internet</span>
+          <i :class="p.risky ? 'high' : 'ok'"></i>{{ p.port }} {{ p.service }} open<span v-if="p.risky" class="bad"> · should not be open to the internet</span>
         </p>
-        <p class="dim">{{ ports[s.host].length }} port umum diperiksa. Jika komputer ini sedang di VPN, hasilnya bukan pandangan dari internet.</p>
+        <p class="dim">{{ ports[s.host].length }} common ports checked. If this computer is on a VPN, this is not the view from the internet.</p>
       </template>
     </div>
-    <p class="note">Agen butuh server Linux dengan SSH. Perintah pasang dijalankan di mesin Hub, perintah WireGuard di server setelah <code>wg-protect.sh setup</code>. Status agen dilihat di dashboard Hub.</p>
+    <p class="note">The agent needs a Linux server with SSH. Run the install command on the Hub machine and the WireGuard command on the server after <code>wg-protect.sh setup</code>. Agent status appears on the Hub dashboard.</p>
   </section>
 </template>
 

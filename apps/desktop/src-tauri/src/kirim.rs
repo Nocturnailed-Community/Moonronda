@@ -8,14 +8,14 @@ use serde::{Deserialize, Serialize};
 
 fn entry() -> Result<keyring::Entry, String> {
     keyring::Entry::new("id.moonronda.desktop", "alerts")
-        .map_err(|e| format!("brankas kredensial: {e}"))
+        .map_err(|e| format!("credential store: {e}"))
 }
 
 fn load() -> Result<Config, String> {
     match entry()?.get_password() {
-        Ok(json) => serde_json::from_str(&json).map_err(|_| "pengaturan rusak".into()),
+        Ok(json) => serde_json::from_str(&json).map_err(|_| "settings are corrupted".into()),
         Err(keyring::Error::NoEntry) => Ok(Config::default()),
-        Err(e) => Err(format!("brankas kredensial: {e}")),
+        Err(e) => Err(format!("credential store: {e}")),
     }
 }
 
@@ -66,13 +66,13 @@ pub fn save(new: Config) -> Result<(), String> {
     let json = serde_json::to_string(&merge(load()?, new)).map_err(|e| e.to_string())?;
     entry()?
         .set_password(&json)
-        .map_err(|e| format!("brankas kredensial: {e}"))
+        .map_err(|e| format!("credential store: {e}"))
 }
 
 pub fn clear() -> Result<(), String> {
     match entry()?.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(e) => Err(format!("brankas kredensial: {e}")),
+        Err(e) => Err(format!("credential store: {e}")),
     }
 }
 
@@ -81,7 +81,7 @@ fn deliver(config: &Config, lines: &[String]) -> Result<String, String> {
     let text: Vec<String> = results
         .iter()
         .map(|(name, r)| match r {
-            Ok(()) => format!("{name}: terkirim"),
+            Ok(()) => format!("{name}: sent"),
             Err(e) => format!("{name}: {e}"),
         })
         .collect();
@@ -95,11 +95,11 @@ fn deliver(config: &Config, lines: &[String]) -> Result<String, String> {
 pub fn test() -> Result<String, String> {
     let config = load()?;
     if !config.is_configured() {
-        return Err("Belum ada saluran yang diisi.".into());
+        return Err("No channel has been filled in yet.".into());
     }
     deliver(
         &config,
-        &["Pesan uji: notifikasi Moonronda sudah tersambung.".into()],
+        &["Test message: Moonronda notifications are connected.".into()],
     )
 }
 

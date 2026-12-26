@@ -12,18 +12,18 @@ import Vps from './Vps.vue'
 import banner from '../../../crates/ronda-hub/src/ronda.svg'
 
 const pages = [
-  ['ringkasan', 'Ringkasan', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
-  ['integritas', 'Integritas', 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5'],
-  ['inventaris', 'Inventaris', 'M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10'],
-  ['event', 'Riwayat', 'M3 12h4l3-8 4 16 3-8h4'],
-  ['web', 'Scan web', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'],
-  ['osv', 'Kerentanan', 'M12 9v4M12 17h0M10.3 4l-8 14a2 2 0 0 0 1.7 3h16a2 2 0 0 0 1.7-3l-8-14a2 2 0 0 0-3.4 0z'],
+  ['ringkasan', 'Overview', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
+  ['integritas', 'Integrity', 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5'],
+  ['inventaris', 'Inventory', 'M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10'],
+  ['event', 'History', 'M3 12h4l3-8 4 16 3-8h4'],
+  ['web', 'Web scan', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'],
+  ['osv', 'Vulnerabilities', 'M12 9v4M12 17h0M10.3 4l-8 14a2 2 0 0 0 1.7 3h16a2 2 0 0 0 1.7-3l-8-14a2 2 0 0 0-3.4 0z'],
   ['vps', 'Server', 'M4 4h16v6H4zM4 14h16v6H4zM7 7h0M7 17h0'],
-  ['rahasia', 'Rahasia di kode', 'M15 7a4 4 0 1 1-3.5 6L8 16.500V19H5v-3l5.500-5.500A4 4 0 0 1 15 7zM15.500 10.500h0'],
-  ['bantuan', 'Bantuan IT', 'M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H4zM17 14h3v5h-3z'],
-  ['panduan', 'Panduan', 'M4 5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 1h14'],
-  ['asisten', 'Asisten AI', 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z'],
-  ['notifikasi', 'Notifikasi', 'M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0'],
+  ['rahasia', 'Secrets in code', 'M15 7a4 4 0 1 1-3.5 6L8 16.500V19H5v-3l5.500-5.500A4 4 0 0 1 15 7zM15.500 10.500h0'],
+  ['bantuan', 'IT support', 'M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H4zM17 14h3v5h-3z'],
+  ['panduan', 'Guide', 'M4 5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 1h14'],
+  ['asisten', 'AI assistant', 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z'],
+  ['notifikasi', 'Notifications', 'M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0'],
 ]
 const page = ref('ringkasan')
 const info = ref(null)
@@ -107,7 +107,7 @@ async function watchChanges() {
 }
 
 const rank = { critical: 3, high: 2, medium: 1, low: 0 }
-const label = { critical: 'kritis', high: 'tinggi', medium: 'sedang', low: 'rendah' }
+const label = { critical: 'critical', high: 'high', medium: 'medium', low: 'low' }
 const order = { fail: 0, unknown: 1, pass: 2, skipped: 3 }
 const findings = computed(() =>
   [...(data.scan ?? [])].sort((a, b) => order[a.status] - order[b.status] || rank[b.severity] - rank[a.severity]),
@@ -115,12 +115,12 @@ const findings = computed(() =>
 const count = (status) => findings.value.filter((f) => f.status === status).length
 const urgent = computed(() => findings.value.filter((f) => f.status === 'fail' && rank[f.severity] >= 2).length)
 const verdict = computed(() => {
-  if (errors.scan) return ['bad', 'Pemeriksaan gagal dijalankan']
-  if (!data.scan) return ['mute', 'Sedang berkeliling…']
-  if (urgent.value) return ['bad', `${urgent.value} hal mendesak perlu ditangani`]
-  if (count('fail')) return ['warn', `${count('fail')} hal bisa diperbaiki`]
-  if (count('unknown')) return ['warn', 'Sebagian belum bisa diperiksa']
-  return ['ok', 'Ronda aman, tidak ada yang gagal']
+  if (errors.scan) return ['bad', 'The check could not run']
+  if (!data.scan) return ['mute', 'Patrolling…']
+  if (urgent.value) return ['bad', `${urgent.value} urgent ${urgent.value === 1 ? 'item needs' : 'items need'} attention`]
+  if (count('fail')) return ['warn', `${count('fail')} ${count('fail') === 1 ? 'item' : 'items'} can be improved`]
+  if (count('unknown')) return ['warn', 'Some checks could not run']
+  return ['ok', 'All clear, nothing failed']
 })
 
 const groups = computed(() => {
@@ -133,7 +133,7 @@ const groups = computed(() => {
   return out
 })
 
-const when = (ts) => new Date(ts * 1000).toLocaleString('id-ID')
+const when = (ts) => new Date(ts * 1000).toLocaleString('en-US')
 
 watchEffect(() => {
   document.documentElement.dataset.theme = theme.value
@@ -143,9 +143,9 @@ watchEffect(() => {
 const matches = (f) => `${f.title} ${f.id}`.toLowerCase().includes(search.value.toLowerCase())
 const sections = computed(() =>
   [
-    ['Perlu ditangani', findings.value.filter((f) => f.status === 'fail' && matches(f))],
-    ['Belum diketahui', findings.value.filter((f) => f.status === 'unknown' && matches(f))],
-    ['Lulus', findings.value.filter((f) => f.status === 'pass' && matches(f))],
+    ['Needs attention', findings.value.filter((f) => f.status === 'fail' && matches(f))],
+    ['Unknown', findings.value.filter((f) => f.status === 'unknown' && matches(f))],
+    ['Passed', findings.value.filter((f) => f.status === 'pass' && matches(f))],
   ].filter(([, list]) => list.length),
 )
 const current = computed(() => findings.value.find((f) => f.id === selected.value))
@@ -156,8 +156,8 @@ const lit = computed(() => (applicable.value ? Math.round((count('pass') / appli
 
 const tone = (f) => (f.status === 'fail' ? f.severity : f.status)
 const statusText = (f) =>
-  ({ fail: `Gagal · ${label[f.severity]}`, pass: 'Lulus', unknown: 'Tidak diketahui', skipped: 'Dilewati' })[f.status]
-const time = (ts) => new Date(ts * 1000).toLocaleTimeString('id-ID')
+  ({ fail: `Failed · ${label[f.severity]}`, pass: 'Passed', unknown: 'Unknown', skipped: 'Skipped' })[f.status]
+const time = (ts) => new Date(ts * 1000).toLocaleTimeString('en-US')
 
 const target = ref('')
 const authorized = ref(false)
@@ -234,7 +234,7 @@ const loadModels = () => guarded(async () => (models.value = (await call('ai_mod
 const prepare = (id) => guarded(async () => (preview.value = await call('ai_preview', { id })))
 const explain = (id) => guarded(async () => (answer.value = await call('ai_explain', { base: settings.base, model: model.value, id })))
 async function copyQuestion() {
-  await navigator.clipboard.writeText(`Jelaskan temuan keamanan ini dan cara memperbaikinya dengan aman.\n\n${preview.value}`)
+  await navigator.clipboard.writeText(`Explain this security finding and how to fix it safely.\n\n${preview.value}`)
   copied.value = 'tanya'
 }
 
@@ -262,7 +262,7 @@ async function copy(f) {
   <aside>
     <div class="brand">
       <img src="/logo.svg" alt="" /><span>moon<b>ronda</b></span>
-      <button class="icon" :title="theme === 'dark' ? 'Tema terang' : 'Tema gelap'" @click="theme = theme === 'dark' ? 'light' : 'dark'">
+      <button class="icon" :title="theme === 'dark' ? 'Light theme' : 'Dark theme'" @click="theme = theme === 'dark' ? 'light' : 'dark'">
         {{ theme === 'dark' ? '☀' : '☾' }}
       </button>
     </div>
@@ -272,7 +272,7 @@ async function copy(f) {
       <em v-if="id === 'ringkasan' && count('fail')">{{ count('fail') }}</em>
     </button>
 
-    <input v-model="search" type="search" placeholder="Cari pemeriksaan" aria-label="Cari pemeriksaan" />
+    <input v-model="search" type="search" placeholder="Search checks" aria-label="Search checks" />
 
     <div class="list">
       <template v-for="[title, list] in sections" :key="title">
@@ -284,16 +284,16 @@ async function copy(f) {
     </div>
 
     <footer>
-      <div class="ring" role="img" :aria-label="`${count('pass')} dari ${applicable} pemeriksaan lulus`">
+      <div class="ring" role="img" :aria-label="`${count('pass')} of ${applicable} checks passed`">
         <svg viewBox="0 0 64 64">
           <line v-for="n in 24" :key="n" x1="32" y1="4" x2="32" y2="12" :class="{ on: n <= lit }" :transform="`rotate(${(n - 1) * 15} 32 32)`" />
         </svg>
         <b>{{ count('pass') }}/{{ applicable }}</b>
       </div>
       <dl>
-        <dt>Gagal</dt><dd>{{ count('fail') }}</dd>
-        <dt>Tak diketahui</dt><dd>{{ count('unknown') }}</dd>
-        <dt>rondad</dt><dd>{{ info?.daemon ? 'aktif' : 'mati' }}</dd>
+        <dt>Failed</dt><dd>{{ count('fail') }}</dd>
+        <dt>Unknown</dt><dd>{{ count('unknown') }}</dd>
+        <dt>rondad</dt><dd>{{ info?.daemon ? 'on' : 'off' }}</dd>
       </dl>
     </footer>
   </aside>
@@ -302,51 +302,51 @@ async function copy(f) {
     <div class="topline">
       <span><i :class="verdict[0]"></i>{{ verdict[1] }}</span>
       <span class="dim">
-        <template v-if="!inApp">data contoh · </template>{{ info ? `${info.os} · v${info.version}` : '' }}
+        <template v-if="!inApp">sample data · </template>{{ info ? `${info.os} · v${info.version}` : '' }}
       </span>
-      <button class="solid" :disabled="busy.scan" @click="patrol">{{ busy.scan ? 'Meronda…' : '▶ Ronda' }}</button>
+      <button class="solid" :disabled="busy.scan" @click="patrol">{{ busy.scan ? 'Checking…' : '▶ Check' }}</button>
     </div>
     <p v-if="errors.scan" class="bad">{{ errors.scan }}</p>
 
     <div v-if="page === 'ringkasan'" class="split">
       <section>
-        <h1>Ringkasan</h1>
-        <img class="banner" :src="banner" alt="Ronda malam" />
+        <h1>Overview</h1>
+        <img class="banner" :src="banner" alt="Night patrol" />
         <div class="tiles">
           <div class="tile score">
-            <label>Lulus</label>
+            <label>Passed</label>
             <strong>{{ count('pass') }}<small>/{{ applicable }}</small></strong>
           </div>
           <div v-if="worst" class="tile alert">
             <label>{{ statusText(worst) }}</label>
             <p>{{ worst.title }}</p>
             <div>
-              <button class="solid" @click="show(worst)">Lihat detail</button>
-              <button v-if="worst.fix" @click="copy(worst)">{{ copied === worst.id ? 'Tersalin' : 'Salin perbaikan' }}</button>
+              <button class="solid" @click="show(worst)">View details</button>
+              <button v-if="worst.fix" @click="copy(worst)">{{ copied === worst.id ? 'Copied' : 'Copy fix' }}</button>
             </div>
           </div>
-          <div v-else class="tile calm"><label>Keadaan</label><p>{{ verdict[1] }}</p></div>
+          <div v-else class="tile calm"><label>Status</label><p>{{ verdict[1] }}</p></div>
         </div>
         <div class="tiles three">
-          <div class="tile"><label>Mendesak</label><strong>{{ urgent }}</strong></div>
-          <div class="tile"><label>Gagal</label><strong>{{ count('fail') }}</strong></div>
-          <div class="tile"><label>Tak diketahui</label><strong>{{ count('unknown') }}</strong></div>
+          <div class="tile"><label>Urgent</label><strong>{{ urgent }}</strong></div>
+          <div class="tile"><label>Failed</label><strong>{{ count('fail') }}</strong></div>
+          <div class="tile"><label>Unknown</label><strong>{{ count('unknown') }}</strong></div>
         </div>
 
-        <header><h2>Catatan ronda</h2><button @click="open('event')">Semua</button></header>
+        <header><h2>Patrol log</h2><button @click="open('event')">All</button></header>
         <div class="log">
-          <p v-if="!data.events?.length" class="dim">Belum ada catatan.</p>
+          <p v-if="!data.events?.length" class="dim">Nothing recorded yet.</p>
           <div v-for="(e, i) in data.events?.slice(0, 8)" :key="i"><time>[{{ time(e.ts) }}]</time><b>{{ e.kind }}</b><span>{{ e.message }}</span></div>
         </div>
       </section>
       <section class="info">
         <dl>
-          <dt>Sistem</dt><dd>{{ info?.os }}</dd>
-          <dt>Hak akses</dt><dd>{{ info?.elevated ? 'administrator' : 'pengguna biasa' }}</dd>
-          <dt>Layanan rondad</dt><dd>{{ info?.daemon ?? 'tidak terhubung' }}</dd>
+          <dt>System</dt><dd>{{ info?.os }}</dd>
+          <dt>Privileges</dt><dd>{{ info?.elevated ? 'administrator' : 'standard user' }}</dd>
+          <dt>rondad service</dt><dd>{{ info?.daemon ?? 'not connected' }}</dd>
         </dl>
         <p v-if="info && !info.elevated" class="note">
-          Sebagian pemeriksaan bisa berstatus tidak diketahui. Untuk hasil lengkap jalankan <code>ronda scan</code> di terminal administrator.
+          Some checks may show as unknown. For full results run <code>ronda scan</code> in an administrator terminal.
         </p>
       </section>
     </div>
@@ -356,34 +356,34 @@ async function copy(f) {
         <p class="status"><i :class="tone(current)"></i>{{ statusText(current) }}</p>
         <h1>{{ current.title }}</h1>
         <div class="tiles">
-          <div class="tile"><label>Keparahan</label><strong class="word">{{ label[current.severity] }}</strong></div>
+          <div class="tile"><label>Severity</label><strong class="word">{{ label[current.severity] }}</strong></div>
           <div class="tile" :class="current.status === 'fail' ? 'alert' : current.status === 'pass' ? 'calm' : ''">
-            <label>{{ current.status === 'pass' ? 'Aman' : 'Risiko' }}</label>
+            <label>{{ current.status === 'pass' ? 'Safe' : 'Risk' }}</label>
             <p>{{ current.risk }}</p>
             <div v-if="current.status === 'fail' && current.fix">
-              <button class="solid" @click="copy(current)">{{ copied === current.id ? 'Tersalin' : 'Salin perbaikan' }}</button>
+              <button class="solid" @click="copy(current)">{{ copied === current.id ? 'Copied' : 'Copy fix' }}</button>
             </div>
           </div>
         </div>
-        <h2>Bukti</h2>
+        <h2>Evidence</h2>
         <div class="log"><p>{{ current.evidence || '—' }}</p></div>
         <template v-if="current.status === 'fail' && current.fix">
-          <h2>Perintah perbaikan</h2>
-          <p v-if="current.fix_disrupts_access" class="bad">Bisa memutus akses, terutama di perangkat jarak jauh.</p>
+          <h2>Fix command</h2>
+          <p v-if="current.fix_disrupts_access" class="bad">This can cut off access, especially on a remote machine.</p>
           <div class="log"><p>{{ current.fix }}</p></div>
-          <p class="dim">Moonronda Desktop tidak mengubah apa pun. Tinjau lalu jalankan <code>ronda fix {{ current.id }}</code> sebagai administrator.</p>
+          <p class="dim">Moonronda Desktop changes nothing. Review it, then run <code>ronda fix {{ current.id }}</code> as administrator.</p>
         </template>
-        <h2>Tanya asisten AI</h2>
+        <h2>Ask the AI assistant</h2>
         <div v-if="!preview">
-          <button :disabled="aiBusy" @click="prepare(current.id)">{{ aiBusy ? 'Menyiapkan…' : 'Lihat data yang akan dikirim' }}</button>
+          <button :disabled="aiBusy" @click="prepare(current.id)">{{ aiBusy ? 'Preparing…' : 'See the data that will be sent' }}</button>
         </div>
         <template v-else>
           <div class="log"><p>{{ preview }}</p></div>
-          <p class="dim">Data di atas dikirim ke {{ settings.base }} hanya bila Anda menekan Kirim.</p>
+          <p class="dim">The data above is sent to {{ settings.base }} only when you press Send.</p>
           <div class="actions">
-            <button class="solid" :disabled="aiBusy || !model" @click="explain(current.id)">{{ aiBusy ? 'Menunggu…' : 'Kirim' }}</button>
-            <button @click="copyQuestion">{{ copied === 'tanya' ? 'Tersalin' : 'Salin pertanyaan' }}</button>
-            <span v-if="!model" class="dim">Pilih model di menu Asisten AI.</span>
+            <button class="solid" :disabled="aiBusy || !model" @click="explain(current.id)">{{ aiBusy ? 'Waiting…' : 'Send' }}</button>
+            <button @click="copyQuestion">{{ copied === 'tanya' ? 'Copied' : 'Copy question' }}</button>
+            <span v-if="!model" class="dim">Choose a model in the AI assistant menu.</span>
           </div>
         </template>
         <p v-if="aiError" class="bad">{{ aiError }}</p>
@@ -394,25 +394,25 @@ async function copy(f) {
           <dt>ID</dt><dd>{{ current.id }}</dd>
           <dt>ATT&amp;CK</dt><dd>{{ current.attack.join(', ') || '—' }}</dd>
           <dt>Status</dt><dd>{{ statusText(current) }}</dd>
-          <dt>Perbaikan</dt><dd>{{ current.fix ? 'tersedia' : 'manual' }}</dd>
+          <dt>Fix</dt><dd>{{ current.fix ? 'available' : 'manual' }}</dd>
         </dl>
       </section>
     </div>
 
     <section v-if="page === 'integritas'">
-      <header><h1>Integritas</h1><button class="solid" :disabled="busy.integrity" @click="watchChanges">{{ busy.integrity ? 'Membandingkan…' : 'Bandingkan' }}</button></header>
-      <p class="dim">Membandingkan berkas penting, layanan, dan tugas otomatis dengan potret sebelumnya.</p>
+      <header><h1>Integrity</h1><button class="solid" :disabled="busy.integrity" @click="watchChanges">{{ busy.integrity ? 'Comparing…' : 'Compare' }}</button></header>
+      <p class="dim">Compares important files, services, and scheduled tasks with the previous snapshot.</p>
       <p v-if="errors.integrity" class="bad">{{ errors.integrity }}</p>
       <div v-if="data.integrity" class="log">
-        <p v-if="data.integrity.first">Potret awal disimpan. Bandingkan lagi nanti untuk melihat perubahan.</p>
-        <p v-else-if="!data.integrity.changes.length">Tidak ada perubahan.</p>
+        <p v-if="data.integrity.first">First snapshot saved. Compare again later to see changes.</p>
+        <p v-else-if="!data.integrity.changes.length">No changes.</p>
         <div v-for="(e, i) in data.integrity.changes" :key="i"><time>[{{ time(e.ts) }}]</time><b>{{ e.kind }}</b><span>{{ e.message }} {{ e.attack }}</span></div>
       </div>
     </section>
 
     <section v-if="page === 'inventaris'">
-      <header><h1>Inventaris</h1><input v-model="itemSearch" type="search" placeholder="Cari…" aria-label="Cari inventaris" /></header>
-      <p v-if="busy.inventory" class="dim">Mendata…</p>
+      <header><h1>Inventory</h1><input v-model="itemSearch" type="search" placeholder="Search…" aria-label="Search inventory" /></header>
+      <p v-if="busy.inventory" class="dim">Listing…</p>
       <p v-if="errors.inventory" class="bad">{{ errors.inventory }}</p>
       <details v-for="(items, category) in groups" :key="category" class="tile group" :open="!!itemSearch">
         <summary>{{ category }} <em>{{ items.length }}</em></summary>
@@ -427,75 +427,75 @@ async function copy(f) {
     <Vps v-if="page === 'vps'" @web="webFor" />
 
     <section v-if="page === 'web'">
-      <header><h1>Scan web</h1></header>
-      <p class="dim">Pemeriksaan pasif berdasarkan OWASP Top 10: HTTPS, header keamanan, cookie, CORS, dan berkas yang terbuka. Ini bukan uji penetrasi.</p>
+      <header><h1>Web scan</h1></header>
+      <p class="dim">Passive checks based on the OWASP Top 10: HTTPS, security headers, cookies, CORS, and exposed files. This is not a penetration test.</p>
       <form class="tile form" @submit.prevent="scanWeb">
-        <label for="sasaran">Domain atau IP</label>
+        <label for="sasaran">Domain or IP</label>
         <div class="actions">
-          <input id="sasaran" v-model="target" placeholder="contoh.com atau 203.0.113.10:8080" spellcheck="false" />
-          <button class="solid" :disabled="!authorized || !target.trim() || webBusy">{{ webBusy ? 'Memindai…' : 'Pindai' }}</button>
+          <input id="sasaran" v-model="target" placeholder="example.com or 203.0.113.10:8080" spellcheck="false" />
+          <button class="solid" :disabled="!authorized || !target.trim() || webBusy">{{ webBusy ? 'Scanning…' : 'Scan' }}</button>
         </div>
-        <label class="actions check"><input v-model="authorized" type="checkbox" />Situs ini milik saya atau saya berwenang memeriksanya</label>
+        <label class="actions check"><input v-model="authorized" type="checkbox" />I own this site or am authorized to test it</label>
       </form>
       <p v-if="webError" class="bad">{{ webError }}</p>
       <template v-if="web">
-        <h2>{{ web.filter((f) => f.status === 'fail').length }} temuan, {{ web.filter((f) => f.status === 'pass').length }} lulus</h2>
+        <h2>{{ web.filter((f) => f.status === 'fail').length }} findings, {{ web.filter((f) => f.status === 'pass').length }} passed</h2>
         <div v-for="f in web" :key="f.id" class="tile result">
           <i :class="tone(f)"></i>
           <div>
             <b>{{ f.title }}</b>
             <p v-if="f.status === 'fail'" class="dim">{{ f.risk }} {{ f.evidence }}</p>
           </div>
-          <em>{{ f.status === 'fail' ? label[f.severity] : 'lulus' }}</em>
+          <em>{{ f.status === 'fail' ? label[f.severity] : 'passed' }}</em>
         </div>
       </template>
     </section>
 
     <section v-if="page === 'asisten'">
-      <header><h1>Asisten AI</h1></header>
-      <p class="dim">Opsional. Dipakai untuk menjelaskan temuan. API key disimpan di brankas kredensial sistem, bukan di berkas aplikasi.</p>
+      <header><h1>AI assistant</h1></header>
+      <p class="dim">Optional. Used to explain findings. The API key is kept in the system credential store, not in an app file.</p>
       <div class="tile form">
-        <label for="penyedia">Penyedia</label>
+        <label for="penyedia">Provider</label>
         <select id="penyedia" v-model="settings.base">
           <option v-for="p in providers" :key="p.base" :value="p.base">{{ p.name }}</option>
-          <option v-if="!providers.some((p) => p.base === settings.base)" :value="settings.base">Kustom</option>
+          <option v-if="!providers.some((p) => p.base === settings.base)" :value="settings.base">Custom</option>
         </select>
-        <label for="alamat">Alamat API (kompatibel OpenAI)</label>
+        <label for="alamat">API address (OpenAI compatible)</label>
         <input id="alamat" :value="settings.base" spellcheck="false" @change="settings.base = $event.target.value.trim()" />
-        <label for="kunci">API key {{ hasKey ? '(tersimpan)' : '' }}</label>
+        <label for="kunci">API key {{ hasKey ? '(saved)' : '' }}</label>
         <div class="actions">
-          <input id="kunci" v-model="keyInput" type="password" autocomplete="off" :placeholder="hasKey ? 'Isi untuk mengganti' : 'sk-…'" />
-          <button class="solid" :disabled="!keyInput || aiBusy" @click="saveKey">Simpan</button>
-          <button v-if="hasKey" :disabled="aiBusy" @click="deleteKey">Hapus</button>
+          <input id="kunci" v-model="keyInput" type="password" autocomplete="off" :placeholder="hasKey ? 'Type to replace' : 'sk-…'" />
+          <button class="solid" :disabled="!keyInput || aiBusy" @click="saveKey">Save</button>
+          <button v-if="hasKey" :disabled="aiBusy" @click="deleteKey">Delete</button>
         </div>
         <label for="model">Model</label>
         <div class="actions">
-          <input id="model" v-model="model" list="daftar-model" placeholder="nama model" spellcheck="false" />
+          <input id="model" v-model="model" list="daftar-model" placeholder="model name" spellcheck="false" />
           <datalist id="daftar-model"><option v-for="m in models" :key="m" :value="m" /></datalist>
-          <button :disabled="aiBusy" @click="loadModels">{{ aiBusy ? 'Memuat…' : 'Muat daftar model' }}</button>
-          <span v-if="models.length" class="dim">{{ models.length }} model</span>
+          <button :disabled="aiBusy" @click="loadModels">{{ aiBusy ? 'Loading…' : 'Load model list' }}</button>
+          <span v-if="models.length" class="dim">{{ models.length }} models</span>
         </div>
         <p v-if="aiError" class="bad">{{ aiError }}</p>
       </div>
-      <p class="dim">Model gratis OpenCode hanya bisa dipakai di OpenCode. Gunakan tombol “Salin pertanyaan” pada temuan, lalu tempel di sana.</p>
+      <p class="dim">OpenCode free models only work inside OpenCode. Use “Copy question” on a finding and paste it there.</p>
     </section>
 
     <section v-if="page === 'notifikasi'">
-      <header><h1>Notifikasi</h1><button :class="{ solid: muted }" @click="muted = !muted">{{ muted ? 'Senyap: aktif' : 'Bunyi: aktif' }}</button></header>
-      <p class="dim">Selama aplikasi terbuka, integritas diperiksa tiap 2 menit dan seluruh sistem tiap 10 menit. Hanya temuan baru yang dibunyikan.</p>
+      <header><h1>Notifications</h1><button :class="{ solid: muted }" @click="muted = !muted">{{ muted ? 'Muted' : 'Sound on' }}</button></header>
+      <p class="dim">While the app is open, integrity is checked every 2 minutes and the whole system every 10 minutes. Only new findings make a sound.</p>
       <div v-for="(l, key) in levels" :key="key" class="tile level">
         <i :class="key"></i><b>{{ l.title }}</b><span class="dim">{{ l.pattern }}</span>
-        <button @click="notify([{ level: key, text: 'Contoh notifikasi ' + l.title.toLowerCase() }])">Coba</button>
+        <button @click="notify([{ level: key, text: 'Sample ' + l.title.toLowerCase() + ' notification' }])">Try</button>
       </div>
-      <p v-if="sendError" class="bad">Gagal meneruskan: {{ sendError }}</p>
+      <p v-if="sendError" class="bad">Could not forward: {{ sendError }}</p>
       <Kirim />
     </section>
 
     <section v-if="page === 'event'">
-      <header><h1>Riwayat</h1><button :disabled="busy.events" @click="load('events')">Muat ulang</button></header>
+      <header><h1>History</h1><button :disabled="busy.events" @click="load('events')">Reload</button></header>
       <p v-if="errors.events" class="bad">{{ errors.events }}</p>
       <div class="log">
-        <p v-if="data.events && !data.events.length">Belum ada catatan.</p>
+        <p v-if="data.events && !data.events.length">Nothing recorded yet.</p>
         <div v-for="(e, i) in data.events" :key="i"><time>{{ when(e.ts) }}</time><b>{{ e.kind }}</b><span>{{ e.message }} {{ e.attack }}</span></div>
       </div>
     </section>
@@ -505,7 +505,7 @@ async function copy(f) {
     <div v-for="t in toasts" :key="t.id" class="toast" :class="t.level" role="alert">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zM12 7v10" /></svg>
       <div><b>{{ t.title }}</b><p>{{ t.text }}</p></div>
-      <button aria-label="Tutup" @click="dismiss(t.id)">×</button>
+      <button aria-label="Close" @click="dismiss(t.id)">×</button>
     </div>
   </TransitionGroup>
 </template>

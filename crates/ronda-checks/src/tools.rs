@@ -96,7 +96,7 @@ pub fn parse_lynis(report: &str) -> Vec<Finding> {
 /// Keluaran `osv-scanner scan source --format json`.
 pub fn parse_osv_scanner(json: &str) -> Result<Vec<Finding>, String> {
     let v: serde_json::Value =
-        serde_json::from_str(json).map_err(|e| format!("keluaran tidak dikenal: {e}"))?;
+        serde_json::from_str(json).map_err(|e| format!("unrecognized output: {e}"))?;
     let list = |v: &serde_json::Value| v.as_array().cloned().unwrap_or_default();
     let mut out = Vec::new();
     for result in list(&v["results"]) {
@@ -143,12 +143,12 @@ pub fn parse_osv_scanner(json: &str) -> Result<Vec<Finding>, String> {
 
 fn run_lynis(data_dir: &Path) -> Result<Vec<Finding>, String> {
     if !cfg!(target_os = "linux") {
-        return Err("Lynis hanya didukung di Linux".into());
+        return Err("Lynis is only supported on Linux".into());
     }
     let report = data_dir.join("lynis-report.dat");
     let log = data_dir.join("lynis.log");
     let _ = std::fs::remove_file(&report);
-    let program = exec::resolve("lynis").ok_or("lynis tidak ditemukan")?;
+    let program = exec::resolve("lynis").ok_or("lynis not found")?;
     let mut cmd = Command::new(program);
     cmd.args(["audit", "system", "--cronjob", "--report-file"])
         .arg(&report)
@@ -157,9 +157,9 @@ fn run_lynis(data_dir: &Path) -> Result<Vec<Finding>, String> {
     let o = exec::run_command(cmd, "lynis", Duration::from_secs(900))?;
     // Lynis bisa keluar bukan nol saat ada peringatan; laporan yang menentukan.
     let text = std::fs::read_to_string(&report)
-        .map_err(|_| format!("lynis keluar {}: {}", o.code, exec::first_line(&o.stderr)))?;
+        .map_err(|_| format!("lynis exited {}: {}", o.code, exec::first_line(&o.stderr)))?;
     if !text.lines().any(|l| l.starts_with("report_datetime_end=")) {
-        return Err("laporan Lynis tidak lengkap".into());
+        return Err("incomplete Lynis report".into());
     }
     Ok(parse_lynis(&text))
 }
@@ -168,19 +168,19 @@ fn run_lynis(data_dir: &Path) -> Result<Vec<Finding>, String> {
 /// dan di Unix harus milik root serta tidak bisa ditulis pengguna lain.
 fn verify_binary(c: &OsvScanner) -> Result<(), String> {
     if !c.path.is_absolute() {
-        return Err("path osv-scanner harus absolut".into());
+        return Err("the osv-scanner path must be absolute".into());
     }
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
         let m = std::fs::metadata(&c.path).map_err(|e| e.to_string())?;
         if m.uid() != 0 || m.mode() & 0o022 != 0 {
-            return Err("biner harus milik root dan hanya bisa ditulis root".into());
+            return Err("the binary must be owned by root and writable only by root".into());
         }
     }
     let bytes = std::fs::read(&c.path).map_err(|e| format!("{}: {e}", c.path.display()))?;
     if !snapshot::hash(&bytes).eq_ignore_ascii_case(&c.sha256) {
-        return Err("checksum osv-scanner tidak cocok, tidak dijalankan".into());
+        return Err("osv-scanner checksum does not match, not run".into());
     }
     Ok(())
 }
@@ -216,7 +216,7 @@ fn run_osv_scanner(c: &OsvScanner) -> Result<Vec<Finding>, String> {
             128 => {}
             code => {
                 return Err(format!(
-                    "osv-scanner keluar {code}: {}",
+                    "osv-scanner exited {code}: {}",
                     exec::first_line(&o.stderr)
                 ))
             }

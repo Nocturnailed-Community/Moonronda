@@ -1,25 +1,25 @@
 <script setup>
 const topics = [
-  ['Mulai', 'Tekan ▶ Ronda untuk memeriksa. Klik temuan untuk melihat risiko dan perintah perbaikan. Aplikasi hanya membaca; perbaikan dijalankan sendiri, misalnya dengan ronda fix <ID>.'],
-  ['Arti status', 'Gagal: perlu ditangani. Tidak diketahui: tidak bisa dibaca, sering karena bukan administrator. Lulus hanya berarti pemeriksaan itu lolos, bukan berarti komputer pasti aman.'],
-  ['Integritas dan Riwayat', 'Pemeriksaan integritas pertama menyimpan keadaan awal. Setelah itu yang dilaporkan hanya perubahan.'],
-  ['Scan web', 'Isi domain atau IP milik sendiri atau yang Anda berwenang periksa. Ini pemeriksaan pasif, bukan uji penetrasi.'],
-  ['Kerentanan', 'Pilih folder proyek, baca dependensinya, lalu setujui pengiriman nama dan versi paket ke OSV.dev.'],
-  ['Rahasia di kode', 'Jalankan sebelum commit. Dari terminal: ronda secrets <folder>.'],
-  ['Server', 'Catat VPS, VM cloud, server fisik, atau layanan terkelola, lalu cek port yang terbuka. Server Linux dengan SSH juga bisa dipasangi agen; layanan terkelola hanya bisa diperiksa dari luar.'],
-  ['Notifikasi', 'Di menu Notifikasi, isi bot Telegram, webhook Discord, atau server email. Temuan baru diteruskan selama aplikasi terbuka. Untuk server tanpa layar: ronda notify init, lalu rondad yang mengirim.'],
-  ['Bantuan IT', 'Buat laporan diagnosis, baca, lalu kirim sendiri ke tim IT. Dari terminal: ronda report --out laporan.md.'],
+  ['Getting started', 'Press ▶ Check to run the checks. Click a finding to see the risk and the fix command. The app only reads; you run fixes yourself, for example with ronda fix <ID>.'],
+  ['What the statuses mean', 'Failed: needs attention. Unknown: could not be read, often because you are not an administrator. Passed only means that one check passed, not that the computer is safe.'],
+  ['Integrity and history', 'The first integrity check saves the starting state. After that only changes are reported.'],
+  ['Web scan', 'Enter a domain or IP that you own or are authorized to test. This is a passive check, not a penetration test.'],
+  ['Vulnerabilities', 'Choose a project folder, read its dependencies, then agree to send package names and versions to OSV.dev.'],
+  ['Secrets in code', 'Run it before committing. From a terminal: ronda secrets <folder>.'],
+  ['Server', 'Record a VPS, cloud VM, physical server, or managed service, then check which ports are open. Linux servers with SSH can also run the agent; managed services can only be checked from outside.'],
+  ['Notifications', 'In the Notifications menu, fill in a Telegram bot, a Discord webhook, or a mail server. New findings are forwarded while the app is open. On headless servers: ronda notify init, then rondad sends them.'],
+  ['IT support', 'Create a diagnostic report, read it, then send it to your IT team yourself. From a terminal: ronda report --out report.md.'],
 ]
 </script>
 
 <template>
   <section>
-    <h1>Panduan</h1>
+    <h1>Guide</h1>
     <details v-for="([title, text], i) in topics" :key="title" class="tile group" :open="i === 0">
       <summary>{{ title }}</summary>
       <p>{{ text }}</p>
     </details>
-    <p class="note">Panduan lengkap: <code>docs/panduan.md</code> di repositori Moonronda.</p>
+    <p class="note">Full guide: <code>docs/guide.md</code> in the Moonronda repository.</p>
   </section>
 </template>
 
