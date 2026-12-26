@@ -1064,6 +1064,7 @@ dependencies = [
  "ronda-daemon",
  "ronda-ipc",
  "ronda-store",
+ "serde",
  "serde_json",
 ]
 

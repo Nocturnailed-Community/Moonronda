@@ -1,4 +1,5 @@
 mod mcp;
+mod proposals;
 
 use anyhow::{bail, Context, Result};
 use clap::{Parser, Subcommand, ValueEnum};
@@ -42,6 +43,15 @@ enum Cmd {
         /// Run without asking.
         #[arg(long)]
         yes: bool,
+        /// The fixes an AI agent proposed. Each one is shown and asked about.
+        #[arg(long, conflicts_with_all = ["id", "all", "yes"])]
+        proposed: bool,
+    },
+    /// Fixes proposed by AI agents that wait for your decision.
+    Proposals {
+        /// Discard all of them (run as your normal user).
+        #[arg(long)]
+        clear: bool,
     },
     /// Compare files and persistence entries with the baseline.
     Integrity,
@@ -210,7 +220,9 @@ fn main() -> Result<()> {
             }
             print_findings(&ronda_checks::scan(), json)?;
         }
-        Cmd::Fix { id, all, yes } => fix(id, all, yes)?,
+        Cmd::Fix { proposed: true, .. } => fix_proposed()?,
+        Cmd::Fix { id, all, yes, .. } => fix(id, all, yes)?,
+        Cmd::Proposals { clear } => list_proposals(clear, json)?,
         Cmd::Integrity => {
             let (first, changes) = ronda_daemon::integrity(&mut store()?)?;
             if first {
@@ -497,6 +509,57 @@ fn fix(id: Option<String>, all: bool, yes: bool) -> Result<()> {
     }
     if failed > 0 {
         bail!("{failed} fixes did not succeed");
+    }
+    Ok(())
+}
+
+fn show(p: &proposals::Proposal) {
+    let title = ronda_checks::find(&p.id).map_or("unknown check", |c| c.title);
+    println!("{}  {title}", clean(&p.id));
+    println!("  agent's reason: {}", clean(&p.reason));
+}
+
+fn list_proposals(clear: bool, json: bool) -> Result<()> {
+    let path = proposals::path();
+    if clear {
+        if cfg!(unix) && ronda_daemon::is_elevated() {
+            bail!("run `ronda proposals --clear` as your normal user");
+        }
+        match std::fs::remove_file(&path) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
+            _ => println!("Proposals discarded."),
+        }
+        return Ok(());
+    }
+    let all = proposals::load(&path)?;
+    if json {
+        println!("{}", serde_json::to_string_pretty(&all)?);
+    } else if all.is_empty() {
+        println!("No proposals.");
+    } else {
+        all.iter().for_each(show);
+        println!("\nReview them with `ronda fix --proposed` (admin/root).");
+    }
+    Ok(())
+}
+
+/// The normal fix flow for each proposal; it asks every time and skips checks that now pass.
+fn fix_proposed() -> Result<()> {
+    let all = proposals::load(&proposals::path())?;
+    if all.is_empty() {
+        println!("No proposals.");
+    }
+    let mut failed = 0;
+    for p in all {
+        println!();
+        show(&p);
+        if let Err(e) = fix(Some(p.id.clone()), false, false) {
+            println!("{e:#}");
+            failed += 1;
+        }
+    }
+    if failed > 0 {
+        bail!("{failed} proposals could not be applied");
     }
     Ok(())
 }

@@ -1,5 +1,5 @@
-//! Server MCP lokal (stdio) untuk agen AI: hanya membaca keadaan perangkat ini.
-//! Tidak ada tool untuk memperbaiki, menjalankan perintah, atau mengubah baseline.
+//! Server MCP lokal (stdio) untuk agen AI: membaca keadaan perangkat ini dan mencatat usulan
+//! perbaikan. Tidak ada tool untuk menjalankan perbaikan, perintah, atau mengubah baseline.
 
 use anyhow::{Context, Result};
 use ronda_core::mcp::{self, tool, Server};
@@ -15,6 +15,8 @@ pub trait Source {
     fn findings(&self) -> Vec<Finding>;
     fn inventory(&self) -> Vec<ronda_core::Item>;
     fn events(&self, limit: u32) -> Result<Vec<ronda_core::Event>>;
+    /// Catat usulan untuk ditinjau pengguna; tidak menjalankan apa pun.
+    fn propose(&self, id: &str, reason: &str) -> Result<()>;
 }
 
 pub struct Device;
@@ -31,6 +33,16 @@ impl Source for Device {
             .context("cannot open the store")?
             .recent(limit)
     }
+    fn propose(&self, id: &str, reason: &str) -> Result<()> {
+        if cfg!(unix) && ronda_daemon::is_elevated() {
+            anyhow::bail!("run the MCP server as a normal user to propose fixes");
+        }
+        let check = ronda_checks::find(id).with_context(|| format!("there is no check '{id}'"))?;
+        if ronda_checks::run_check(check).status != Status::Fail {
+            anyhow::bail!("'{id}' is not failing, so there is nothing to fix");
+        }
+        crate::proposals::add(&crate::proposals::path(), id, reason)
+    }
 }
 
 pub fn serve(input: impl BufRead, output: impl Write, source: &impl Source) -> Result<()> {
@@ -46,7 +58,16 @@ pub fn serve(input: impl BufRead, output: impl Write, source: &impl Source) -> R
 }
 
 fn tools() -> Value {
+    let mut propose = tool(
+        "propose_fix",
+        "Ask the user to apply the built-in fix of a failed check. Nothing runs now: the user reviews \
+         it with `ronda fix --proposed`.",
+        json!({"id": {"type": "string"}, "reason": {"type": "string", "description": "Why, in plain words."}}),
+        &["id", "reason"],
+    );
+    propose["annotations"] = json!({"readOnlyHint": false, "destructiveHint": false});
     json!([
+        propose,
         tool(
             "list_findings",
             "Run the security checks on this device and summarize the results. Default: failed only.",
@@ -130,6 +151,12 @@ fn call(name: &str, arguments: &Value, source: &impl Source) -> Option<Result<Va
                 .events(limit as u32)
                 .and_then(|e| Ok(serde_json::to_value(e)?))
         }
+        "propose_fix" => match (text("id"), text("reason")) {
+            (Some(id), Some(reason)) => source.propose(id, reason).map(|()| {
+                json!("Recorded. Tell the user to review it with `ronda fix --proposed`.")
+            }),
+            _ => Err(anyhow::anyhow!("\"id\" and \"reason\" are required")),
+        },
         _ => return None,
     };
     Some(result)
@@ -150,6 +177,9 @@ mod tests {
         }
         fn events(&self, _: u32) -> Result<Vec<ronda_core::Event>> {
             anyhow::bail!("penyimpanan rusak")
+        }
+        fn propose(&self, _: &str, _: &str) -> Result<()> {
+            Ok(())
         }
     }
 
@@ -182,9 +212,13 @@ mod tests {
         assert_eq!(replies.len(), 5);
         assert_eq!(replies[0]["result"]["protocolVersion"], "2025-06-18");
         let tools = replies[1]["result"]["tools"].as_array().unwrap();
-        assert!(tools
+        // Only proposing writes anything, and no tool runs a fix.
+        let writing: Vec<_> = tools
             .iter()
-            .all(|t| t["annotations"]["readOnlyHint"] == true));
+            .filter(|t| t["annotations"]["readOnlyHint"] != true)
+            .map(|t| t["name"].as_str().unwrap())
+            .collect();
+        assert_eq!(writing, ["propose_fix"]);
         assert_eq!(replies[2]["result"]["isError"], true);
         assert_eq!(replies[3]["error"]["code"], -32602);
         assert_eq!(replies[4]["error"]["code"], -32700);
