@@ -26,6 +26,9 @@ Data tetap di perangkat atau Hub milik sendiri, tanpa telemetri. Moonronda **buk
 | **Daemon `rondad`** | Meronda di latar, mencatat ke riwayat berantai hash |
 | **Hub** | Dashboard banyak perangkat yang Anda host sendiri |
 | **`ronda mcp`** | Agen AI membaca temuan, hanya baca |
+| **[Developer](#untuk-developer)** | Pencari rahasia di kode dan cek dependensi rentan |
+| **[IT support](#untuk-it-support)** | Laporan diagnosis perangkat |
+| **[Notifikasi](#notifikasi-telegram-discord-dan-email)** | Temuan baru ke Telegram, Discord, atau email |
 | **[Banyak VPS](#banyak-vps)** | Pasang agen di beberapa server lewat SSH, pantau dari satu Hub |
 | **[Scan web](#scan-web-owasp)** | Pemeriksaan pasif bergaya OWASP untuk domain atau IP Anda |
 | **[Kerentanan](#kerentanan-osv)** | Paket Linux dicocokkan dengan OSV.dev; dependensi proyek dengan OSV-Scanner |
@@ -64,8 +67,8 @@ Pakai hanya untuk situs milik sendiri atau yang Anda berwenang memeriksanya.
 
 ## Aplikasi desktop
 
-Tauri + Vue, tampilan gelap dan terang: ringkasan, rincian tiap pemeriksaan, integritas, inventaris, riwayat, dan
-scan web. Selama terbuka, aplikasi meronda berkala dan membunyikan kentongan untuk temuan baru, iramanya berbeda
+Tauri + Vue, tampilan gelap dan terang: ringkasan, rincian tiap pemeriksaan, integritas, inventaris, riwayat, scan web,
+kerentanan dependensi, daftar server, pencari rahasia, laporan IT, notifikasi, dan panduan. Selama terbuka, aplikasi meronda berkala dan membunyikan kentongan untuk temuan baru, iramanya berbeda
 tiap tingkat (kritis, tinggi, sedang, rendah). Bisa disenyapkan.
 
 **Asisten AI (opsional):** penyedia kompatibel OpenAI (bawaan `ai.nocturnailed.com`, juga OpenAI, Anthropic,
@@ -92,6 +95,8 @@ npm run tauri build    # installer untuk OS yang sedang dipakai
 - Cek kerentanan paket Linux (OSV.dev), scan web OWASP pasif, dan pemasangan banyak VPS (lihat di atas)
 - `scripts/wg-protect.sh`: SSH, panel, dan database server hanya lewat WireGuard (lihat docs/hub.md)
 - Adapter Lynis dan OSV-Scanner (mati secara bawaan)
+- `ronda secrets`, `ronda deps`, dan `ronda report`
+- Peringatan ke Telegram, Discord, dan email (CLI, daemon, dan desktop)
 
 Cara memakai Hub ada di [docs/hub.md](docs/hub.md).
 
@@ -138,22 +143,78 @@ Copot dengan `--uninstall` (Linux/macOS) atau `-Uninstall` (Windows).
 
 ## Pemakaian
 
+`ronda` bisa dipakai tanpa daemon. Jalankan dengan `sudo` atau sebagai Administrator agar semua pemeriksaan bisa
+dibaca; yang tidak bisa diperiksa berstatus `?`, bukan lulus.
+
+### Periksa dan perbaiki
+
 ```sh
-ronda scan                    # pemeriksaan keamanan (--format json untuk mesin)
-ronda fix <ID>                # tampilkan perintah, minta konfirmasi, jalankan, cek ulang
-ronda fix --all               # tidak termasuk yang bisa memutus akses
-ronda integrity               # pertama kali menyimpan baseline, lalu melaporkan perubahan
-ronda inventory
-ronda logs --hours 24
-ronda events                  # riwayat; ronda verify memeriksa rantai hash
-ronda daemon findings         # hasil dari rondad (ping, events, inventory, rescan)
-ronda agent join <berkas>     # hubungkan ke Hub (lihat docs/hub.md)
-ronda web contoh.com          # periksa situs sendiri (header, HTTPS, berkas terbuka; OWASP)
-ronda tools                   # jalankan alat tambahan yang diaktifkan
+ronda scan                              # pemeriksaan keamanan
+ronda scan --format json > hasil.json   # simpan untuk diolah mesin
+ronda fix firewall-public               # ID dari hasil scan: tampilkan perintah, minta persetujuan, cek ulang
+ronda fix --all                         # semua yang gagal, kecuali yang bisa memutus akses
 ```
 
-`ronda` bisa dipakai tanpa daemon. Jalankan dengan `sudo` atau sebagai Administrator agar semua
-pemeriksaan bisa dibaca; yang tidak bisa diperiksa berstatus `?`, bukan lulus.
+### Pantau perubahan
+
+```sh
+ronda integrity                  # pertama kali menyimpan baseline, sesudahnya melaporkan perubahan
+ronda inventory                  # paket, port, ekstensi, server MCP, hooks
+ronda logs --hours 24            # sudo, SSH/RDP, gagal login, akun baru
+ronda events --limit 20          # riwayat perubahan dan insiden
+ronda verify                     # periksa rantai hash riwayat
+ronda daemon findings            # hasil dari rondad (juga: ping, events, inventory, rescan)
+```
+
+### Untuk developer
+
+```sh
+ronda secrets                    # kunci, token, dan sandi tertulis di folder ini (keluar 1 jika ada)
+ronda deps ../api                # dependensi rentan menurut OSV.dev (nama dan versi paket dikirim)
+ronda web staging.contoh.com     # header, HTTPS, cookie, berkas terbuka pada situs sendiri (OWASP)
+ronda tools                      # alat tambahan yang diaktifkan (Lynis, OSV-Scanner)
+claude mcp add --transport stdio moonronda -- ronda mcp   # agen AI membaca temuan
+```
+
+### Untuk IT support
+
+```sh
+ronda report                     # sistem, disk, jaringan, port, dan temuan
+ronda report --out laporan.md    # simpan; baca dulu sebelum dikirim
+```
+
+### Notifikasi Telegram, Discord, dan email
+
+```sh
+ronda notify init                # buat alerts.json, lalu isi salurannya
+ronda notify test                # kirim pesan uji
+ronda notify send                # periksa dan kirim temuan gagal (untuk cron)
+```
+
+Isi salah satu atau semuanya:
+
+```json
+{
+  "min_severity": "high",
+  "telegram": { "token": "<token dari @BotFather>", "chat_id": "<id chat>" },
+  "discord_webhook": "https://discord.com/api/webhooks/<id>/<token>",
+  "email": { "server": "smtp.contoh.com", "port": 587, "user": "ronda@contoh.com",
+             "password": "<sandi aplikasi>", "from": "", "to": "it@contoh.com" }
+}
+```
+
+Jika `rondad` berjalan, temuan dan insiden baru dikirim otomatis. Di aplikasi desktop, atur lewat menu
+**Notifikasi**. Judul temuan dan nama komputer ikut terkirim ke layanan yang dipilih. Berkas `alerts.json` memuat
+rahasia: jangan dibagikan.
+
+### Hubungkan ke Hub
+
+```sh
+ronda agent join perangkat.json  # berkas dari "ronda-hub enroll"
+ronda agent send                 # kirim laporan sekarang
+ronda agent leave                # berhenti dan hapus kunci perangkat
+```
+
 Daemon hanya melayani root/Administrator (dan pengguna yang menjalankannya).
 
 ## Keamanan dan batasannya
@@ -194,8 +255,7 @@ memperbaiki atau menjalankan perintah.
 
 ## Belum ada (roadmap)
 
-Kerentanan Windows dan macOS (MSRC, Apple), MCP lewat Hub, blocklist DNS, notifikasi ke Telegram,
-usulan perbaikan dan persetujuan, eBPF/ETW/Endpoint Security, firewall per aplikasi.
+Kerentanan Windows dan macOS (MSRC, Apple), MCP lewat Hub, blocklist DNS, usulan perbaikan dan persetujuan, eBPF/ETW/Endpoint Security, firewall per aplikasi.
 
 ## Lisensi
 

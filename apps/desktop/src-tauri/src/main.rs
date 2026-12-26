@@ -5,6 +5,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod ai;
+mod kirim;
 mod vps;
 
 use ronda_checks::{deps, secrets, support};
@@ -134,6 +135,31 @@ async fn support_report() -> Result<String, String> {
     blocking(|| Ok(support::report())).await
 }
 
+#[tauri::command]
+async fn notify_status() -> Result<kirim::State, String> {
+    blocking(kirim::state).await
+}
+
+#[tauri::command]
+async fn notify_save(config: ronda_checks::alerts::Config) -> Result<(), String> {
+    blocking(move || kirim::save(config)).await
+}
+
+#[tauri::command]
+async fn notify_clear() -> Result<(), String> {
+    blocking(kirim::clear).await
+}
+
+#[tauri::command]
+async fn notify_test() -> Result<String, String> {
+    blocking(kirim::test).await
+}
+
+#[tauri::command]
+async fn notify_send(items: Vec<kirim::Alert>) -> Result<(), String> {
+    blocking(move || kirim::forward(items)).await
+}
+
 fn finding(id: &str) -> Result<ronda_core::Finding, String> {
     ronda_checks::find(id)
         .map(ronda_checks::run_check)
@@ -171,7 +197,12 @@ fn main() {
             deps_check,
             port_check,
             secret_scan,
-            support_report
+            support_report,
+            notify_status,
+            notify_save,
+            notify_clear,
+            notify_test,
+            notify_send
         ])
         .run(tauri::generate_context!())
         .expect("gagal menjalankan Moonronda");

@@ -30,6 +30,8 @@ export default {
   port_check: [{ port: 22, service: 'SSH', open: true, risky: false }, { port: 5432, service: 'PostgreSQL', open: true, risky: true }],
   secret_scan: { files: 42, truncated: false, hits: [{ file: 'src/config.js', line: 12, kind: 'Sandi atau token tertulis', hint: 'Ra1h…' }] },
   support_report: '# Laporan diagnosis Moonronda (contoh)\n\n## Sistem\n\nNama : contoh-pc',
+  notify_status: { telegram: false, discord: true, email: false, min_severity: 'high' },
+  notify_test: 'Discord: terkirim',
   ai_has_key: false,
   ai_models: ['contoh-model'],
   ai_preview: 'Sistem: windows\nPemeriksaan: Tamper Protection aktif (defender-tamper)\nStatus: Fail\nBukti: contoh',

@@ -2,7 +2,8 @@
 
 use anyhow::{anyhow, Result};
 use notify::{RecursiveMode, Watcher};
-use ronda_core::{correlate_bruteforce, snapshot, userland, Collector, Event, Item};
+use ronda_checks::alerts;
+use ronda_core::{correlate_bruteforce, snapshot, userland, Collector, Event, Finding, Item};
 use ronda_ipc::{Request, Response};
 use ronda_store::Store;
 use std::path::PathBuf;
@@ -275,6 +276,70 @@ impl Collector for Reporter {
     }
 }
 
+/// Kabarkan temuan dan insiden baru jika `alerts.json` diisi.
+struct Alerter {
+    dir: PathBuf,
+}
+
+impl Alerter {
+    fn check(&self, store: &Store) -> Result<()> {
+        let Some(config) = alerts::load(&self.dir).map_err(|e| anyhow!(e))? else {
+            return Ok(());
+        };
+        if !config.is_configured() {
+            return Ok(());
+        }
+        let findings: Option<Vec<Finding>> = store.get("findings")?;
+        // Tunggu pemeriksaan pertama selesai.
+        let Some(findings) = findings else {
+            return Ok(());
+        };
+        let seen: Option<alerts::Seen> = store.get("alerted")?;
+        let (lines, next) = alerts::pending(
+            &findings,
+            &store.recent(200)?,
+            seen.as_ref(),
+            config.min_severity,
+        );
+        if !lines.is_empty() {
+            let results = config.send(&alerts::message(&lines));
+            let failed: Vec<String> = results
+                .iter()
+                .filter_map(|(name, r)| r.as_ref().err().map(|e| format!("{name}: {e}")))
+                .collect();
+            // Semua gagal: coba lagi nanti, jangan dianggap terkirim.
+            if failed.len() == results.len() {
+                return Err(anyhow!(failed.join("; ")));
+            }
+            store.put("alerted", &next)?;
+            if !failed.is_empty() {
+                return Err(anyhow!(failed.join("; ")));
+            }
+        } else {
+            store.put("alerted", &next)?;
+        }
+        Ok(())
+    }
+}
+
+impl Collector for Alerter {
+    fn name(&self) -> &'static str {
+        "notifikasi"
+    }
+
+    fn run(self: Box<Self>, _tx: Sender<Event>) -> Result<()> {
+        let mut store = Store::open(&self.dir)?;
+        loop {
+            if let Err(e) = self.check(&store) {
+                // Galat yang sama cukup dicatat sekali.
+                let ev = Event::new("error", self.name(), format!("{e:#}"), None);
+                store.append(&ev, true)?;
+            }
+            std::thread::sleep(Duration::from_secs(60));
+        }
+    }
+}
+
 /// Jalankan daemon sampai proses dihentikan.
 pub fn run() -> Result<()> {
     let dir = data_dir();
@@ -290,6 +355,7 @@ pub fn run() -> Result<()> {
         Box::new(Watch { dir: dir.clone() }),
         Box::new(Tools { dir: dir.clone() }),
         Box::new(Reporter { dir: dir.clone() }),
+        Box::new(Alerter { dir: dir.clone() }),
     ];
     for c in collectors {
         let tx = tx.clone();

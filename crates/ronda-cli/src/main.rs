@@ -2,6 +2,7 @@ mod mcp;
 
 use anyhow::{bail, Context, Result};
 use clap::{Parser, Subcommand, ValueEnum};
+use ronda_checks::alerts;
 use ronda_core::{Event, Finding, Item, Severity, Status};
 use ronda_ipc::{Request, Response};
 use ronda_store::Store;
@@ -86,6 +87,11 @@ enum Cmd {
         #[arg(long)]
         out: Option<std::path::PathBuf>,
     },
+    /// Kirim peringatan ke Telegram, Discord, dan email.
+    Notify {
+        #[command(subcommand)]
+        action: NotifyCmd,
+    },
     /// Server MCP (stdio) hanya-baca untuk agen AI.
     Mcp,
     /// Periksa keutuhan rantai hash.
@@ -95,6 +101,16 @@ enum Cmd {
         #[arg(value_enum)]
         query: Query,
     },
+}
+
+#[derive(Subcommand)]
+enum NotifyCmd {
+    /// Buat berkas pengaturan contoh (alerts.json) untuk diisi.
+    Init,
+    /// Kirim pesan uji ke semua saluran yang diisi.
+    Test,
+    /// Periksa sekarang dan kirim temuan yang gagal (untuk cron tanpa rondad).
+    Send,
 }
 
 #[derive(Subcommand)]
@@ -114,6 +130,48 @@ enum Query {
     Events,
     Inventory,
     Rescan,
+}
+
+fn notify(action: NotifyCmd) -> Result<()> {
+    let dir = ronda_daemon::data_dir();
+    if let NotifyCmd::Init = action {
+        let path = alerts::init(&dir, ronda_daemon::is_elevated()).map_err(anyhow::Error::msg)?;
+        println!("Isi {} lalu jalankan `ronda notify test`.", path.display());
+        return Ok(());
+    }
+    let config = alerts::load(&dir)
+        .map_err(anyhow::Error::msg)?
+        .filter(|c| c.is_configured())
+        .with_context(|| {
+            format!(
+                "belum diatur: jalankan `ronda notify init`, lalu isi {}",
+                alerts::config_path(&dir).display()
+            )
+        })?;
+    let lines: Vec<String> = match action {
+        NotifyCmd::Test => vec!["Pesan uji: notifikasi Moonronda sudah tersambung.".into()],
+        _ => alerts::failed(&ronda_checks::scan(), config.min_severity)
+            .map(|f| alerts::line(f.severity, &f.title))
+            .collect(),
+    };
+    if lines.is_empty() {
+        println!("Tidak ada temuan yang perlu dikirim.");
+        return Ok(());
+    }
+    let mut failed = false;
+    for (name, result) in config.send(&alerts::message(&lines)) {
+        match result {
+            Ok(()) => println!("{name}: terkirim"),
+            Err(e) => {
+                failed = true;
+                println!("{name}: {e}");
+            }
+        }
+    }
+    if failed {
+        bail!("sebagian pengiriman gagal");
+    }
+    Ok(())
 }
 
 fn main() -> Result<()> {
@@ -195,6 +253,7 @@ fn main() -> Result<()> {
                 None => print!("{report}"),
             }
         }
+        Cmd::Notify { action } => notify(action)?,
         Cmd::Mcp => mcp::serve(
             std::io::stdin().lock(),
             std::io::stdout().lock(),

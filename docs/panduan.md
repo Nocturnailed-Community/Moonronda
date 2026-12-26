@@ -7,6 +7,7 @@ berarti pemeriksaan itu lolos.
 - [Pemakaian sehari-hari](#pemakaian-sehari-hari)
 - [Untuk developer](#untuk-developer)
 - [Untuk IT support](#untuk-it-support)
+- [Notifikasi](#notifikasi)
 - [Server](#server)
 - [Kalau ada masalah](#kalau-ada-masalah)
 
@@ -111,6 +112,20 @@ temuan keamanan yang gagal atau tidak diketahui. **Tidak ada yang dikirim otomat
 perangkat, alamat IP, dan daftar program, jadi minta pengguna membacanya sebelum mengirim.
 
 Untuk memantau banyak perangkat sekaligus, pakai [Hub](hub.md).
+
+## Notifikasi
+
+Temuan baru bisa dikirim ke Telegram, Discord, atau email.
+
+- **Telegram:** buat bot lewat @BotFather, salin tokennya, kirim satu pesan ke bot itu, lalu ambil `chat.id` dari
+  `https://api.telegram.org/bot<token>/getUpdates`.
+- **Discord:** pengaturan channel → Integrations → Webhooks → salin URL.
+- **Email:** server SMTP dan sandi aplikasi (bukan sandi utama). Port 465 memakai TLS langsung, lainnya STARTTLS.
+
+Di desktop, isi lewat menu **Notifikasi**; rahasia disimpan di brankas kredensial OS. Di server, jalankan
+`sudo ronda notify init`, isi `alerts.json`, lalu `sudo ronda notify test`. `rondad` memeriksa tiap menit.
+Contoh isi berkas ada di [README](../README.md#notifikasi-telegram-discord-dan-email). Jika desktop dan daemon
+sama-sama diatur, pesan bisa terkirim dua kali.
 
 ## Server
 
