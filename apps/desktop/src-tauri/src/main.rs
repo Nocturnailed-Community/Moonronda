@@ -1,0 +1,144 @@
+//! Aplikasi desktop Moonronda. Berjalan dengan hak pengguna biasa dan hanya membaca:
+//! tidak ada perintah untuk menjalankan perbaikan atau apa pun yang dikirim dari tampilan.
+
+// Tanpa jendela konsol di Windows pada build rilis.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod ai;
+
+use ronda_core::{Event, Finding, Item};
+use ronda_store::Store;
+use serde::Serialize;
+
+#[derive(Serialize)]
+struct Overview {
+    elevated: bool,
+    daemon: Option<String>,
+    os: &'static str,
+    version: &'static str,
+}
+
+#[derive(Serialize)]
+struct Integrity {
+    first: bool,
+    changes: Vec<Event>,
+}
+
+/// Pekerjaan lambat di luar thread tampilan.
+async fn blocking<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+fn store() -> Result<Store, String> {
+    Store::open(&ronda_daemon::data_dir()).map_err(|e| format!("{e:#}"))
+}
+
+#[tauri::command]
+async fn overview() -> Result<Overview, String> {
+    blocking(|| {
+        let daemon = match ronda_ipc::call(&ronda_ipc::Request::Ping) {
+            Ok(ronda_ipc::Response::Pong { version }) => Some(version),
+            _ => None,
+        };
+        Ok(Overview {
+            elevated: ronda_daemon::is_elevated(),
+            daemon,
+            os: std::env::consts::OS,
+            version: env!("CARGO_PKG_VERSION"),
+        })
+    })
+    .await
+}
+
+#[tauri::command]
+async fn scan() -> Result<Vec<Finding>, String> {
+    blocking(|| Ok(ronda_checks::scan())).await
+}
+
+#[tauri::command]
+async fn integrity() -> Result<Integrity, String> {
+    blocking(|| {
+        let (first, changes) =
+            ronda_daemon::integrity(&mut store()?).map_err(|e| format!("{e:#}"))?;
+        Ok(Integrity { first, changes })
+    })
+    .await
+}
+
+#[tauri::command]
+async fn inventory() -> Result<Vec<Item>, String> {
+    blocking(|| Ok(ronda_daemon::inventory())).await
+}
+
+#[tauri::command]
+async fn events() -> Result<Vec<Event>, String> {
+    blocking(|| store()?.recent(200).map_err(|e| format!("{e:#}"))).await
+}
+
+#[tauri::command]
+async fn ai_has_key(base: String) -> Result<bool, String> {
+    blocking(move || ai::has_key(&base)).await
+}
+
+#[tauri::command]
+async fn ai_save_key(base: String, key: String) -> Result<(), String> {
+    blocking(move || ai::save_key(&base, &key)).await
+}
+
+#[tauri::command]
+async fn ai_delete_key(base: String) -> Result<(), String> {
+    blocking(move || ai::delete_key(&base)).await
+}
+
+#[tauri::command]
+async fn ai_models(base: String) -> Result<Vec<String>, String> {
+    blocking(move || ai::models(&base)).await
+}
+
+/// Hanya permintaan GET ringan ke alamat yang diketik pengguna.
+#[tauri::command]
+async fn web_scan(target: String) -> Result<Vec<Finding>, String> {
+    blocking(move || ronda_checks::webscan::scan(&target)).await
+}
+
+fn finding(id: &str) -> Result<ronda_core::Finding, String> {
+    ronda_checks::find(id)
+        .map(ronda_checks::run_check)
+        .ok_or_else(|| "pemeriksaan tidak dikenal".into())
+}
+
+#[tauri::command]
+async fn ai_preview(id: String) -> Result<String, String> {
+    blocking(move || Ok(ai::prompt(&finding(&id)?))).await
+}
+
+/// Teks disusun di sini dari hasil pemeriksaan, bukan diterima dari tampilan.
+#[tauri::command]
+async fn ai_explain(base: String, model: String, id: String) -> Result<String, String> {
+    blocking(move || ai::ask(&base, &model, &ai::prompt(&finding(&id)?))).await
+}
+
+fn main() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_notification::init())
+        .invoke_handler(tauri::generate_handler![
+            overview,
+            scan,
+            integrity,
+            inventory,
+            events,
+            ai_has_key,
+            ai_save_key,
+            ai_delete_key,
+            ai_models,
+            ai_preview,
+            ai_explain,
+            web_scan
+        ])
+        .run(tauri::generate_context!())
+        .expect("gagal menjalankan Moonronda");
+}

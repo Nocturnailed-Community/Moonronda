@@ -60,6 +60,10 @@ pub fn run_command(mut cmd: Command, program: &str, timeout: Duration) -> Result
     } else {
         cmd.env("PATH", "/usr/sbin:/usr/bin:/sbin:/bin");
     }
+    // Aplikasi desktop memanggil alat sistem tanpa memunculkan jendela konsol.
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut cmd, 0x0800_0000);
+
     let mut child = cmd.spawn().map_err(|e| format!("{program}: {e}"))?;
 
     fn drain(r: Option<impl Read + Send + 'static>) -> std::thread::JoinHandle<String> {

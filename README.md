@@ -7,6 +7,25 @@ Data tetap di perangkat atau Hub milik sendiri, tanpa telemetri. Moonronda **buk
 
 Status: **v0.2**. Konsep lengkap ada di [docs/konsep.md](docs/konsep.md).
 
+## Aplikasi desktop
+
+<img src="apps/desktop/public/logo.svg" alt="Logo Moonronda" width="96">
+
+Tauri + Vue, tampilan gelap dan terang: ringkasan, rincian tiap pemeriksaan, integritas, inventaris, dan riwayat.
+Selama terbuka, aplikasi meronda berkala dan membunyikan kentongan untuk temuan baru, iramanya berbeda
+tiap tingkat (kritis, tinggi, sedang, rendah). Bisa disenyapkan.
+**Asisten AI (opsional):** penyedia kompatibel OpenAI (bawaan `ai.nocturnailed.com`, juga OpenAI, Anthropic,
+Gemini, OpenCode, Ollama lokal, atau alamat sendiri). API key disimpan di brankas kredensial OS; data temuan
+ditampilkan dulu dan hanya dikirim saat Anda menekan Kirim.
+Aplikasi hanya membaca; perbaikan tetap dijalankan lewat `ronda fix`. Di Linux dibutuhkan WebKitGTK 4.1.
+
+```sh
+cd apps/desktop
+npm ci
+npm run tauri dev      # mode pengembangan
+npm run tauri build    # installer untuk OS yang sedang dipakai
+```
+
 ## Yang sudah ada
 
 - Sekitar 22 pemeriksaan keamanan per OS, dengan risiko, ID MITRE ATT&CK, dan perintah perbaikan jika tersedia
@@ -16,6 +35,7 @@ Status: **v0.2**. Konsep lengkap ada di [docs/konsep.md](docs/konsep.md).
 - Daemon `rondad` (systemd, Windows Service, launchd), penyimpanan SQLite berantai hash, CLI `ronda`
 - Moonronda Hub yang di-host sendiri: agen keluar-saja dengan mTLS dan dashboard web untuk banyak perangkat
 - Cek kerentanan paket Linux (OSV.dev dengan advisory distro, penanda CISA KEV)
+- `scripts/wg-protect.sh`: SSH, panel, dan database server hanya lewat WireGuard (lihat docs/hub.md)
 - Adapter Lynis dan OSV-Scanner (mati secara bawaan)
 
 Cara memakai Hub ada di [docs/hub.md](docs/hub.md).
@@ -60,6 +80,7 @@ ronda logs --hours 24
 ronda events                  # riwayat; ronda verify memeriksa rantai hash
 ronda daemon findings         # hasil dari rondad (ping, events, inventory, rescan)
 ronda agent join <berkas>     # hubungkan ke Hub (lihat docs/hub.md)
+ronda web contoh.com          # periksa situs sendiri (header, HTTPS, berkas terbuka; OWASP)
 ronda tools                   # jalankan alat tambahan yang diaktifkan
 ```
 

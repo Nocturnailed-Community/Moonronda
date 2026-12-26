@@ -13,6 +13,8 @@ use std::time::Duration;
 pub struct Config {
     pub lynis: bool,
     pub osv_scanner: Option<OsvScanner>,
+    /// Alamat situs milik sendiri yang diperiksa secara pasif.
+    pub web: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -253,6 +255,16 @@ pub fn run(data_dir: &Path) -> ToolResults {
             }
             if let Some(o) = &c.osv_scanner {
                 record("osv-scanner", run_osv_scanner(o));
+            }
+            for url in &c.web {
+                // Hasil lulus tidak dikirim; yang gagal diperiksa tercatat sebagai galat.
+                record(
+                    &format!("web {url}"),
+                    crate::webscan::scan(url).map(|mut f| {
+                        f.retain(|f| f.status == Status::Fail);
+                        f
+                    }),
+                );
             }
         }
     }

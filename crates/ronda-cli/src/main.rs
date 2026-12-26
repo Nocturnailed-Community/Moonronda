@@ -59,6 +59,12 @@ enum Cmd {
         #[command(subcommand)]
         action: AgentCmd,
     },
+    /// Periksa situs Anda sendiri secara pasif (header, HTTPS, cookie, berkas terbuka; OWASP Top 10).
+    Web {
+        /// Domain, IP (boleh dengan port), atau alamat lengkap. Hanya situs yang Anda berwenang memeriksanya.
+        #[arg(required = true)]
+        urls: Vec<String>,
+    },
     /// Jalankan alat tambahan (Lynis, OSV-Scanner) yang diaktifkan di tools.json.
     Tools,
     /// Periksa keutuhan rantai hash.
@@ -117,6 +123,20 @@ fn main() -> Result<()> {
         }
         Cmd::Events { limit } => print_events(&store()?.recent(limit)?, json)?,
         Cmd::Agent { action } => agent(action)?,
+        Cmd::Web { urls } => {
+            let mut findings = Vec::new();
+            let mut failed = Vec::new();
+            for url in urls {
+                match ronda_checks::webscan::scan(&url) {
+                    Ok(f) => findings.extend(f),
+                    Err(e) => failed.push(format!("{}: {}", clean(&url), clean(&e))),
+                }
+            }
+            print_findings(&findings, json)?;
+            if !failed.is_empty() {
+                bail!("tidak bisa diperiksa: {}", failed.join("; "));
+            }
+        }
         Cmd::Tools => {
             let results = ronda_daemon::run_tools(&ronda_daemon::data_dir())?;
             if results.runs.is_empty() {

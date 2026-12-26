@@ -112,3 +112,45 @@ sendiri, lalu buat `tools.json` di direktori data perangkat (`/var/lib/moonronda
 - Perangkat yang sudah diretas bisa melaporkan data palsu tentang dirinya sendiri, bukan tentang
   perangkat lain.
 - Sertifikat server dan agen berlaku 2 tahun; belum ada pembaruan otomatis.
+
+## Banyak VPS sekaligus
+
+Di mesin Hub, setelah `ronda-hub init`, dengan paket rilis Linux yang sesuai arsitektur VPS:
+
+```sh
+sh scripts/add-vps.sh moonronda-<versi>-x86_64-unknown-linux-musl.tar.gz <direktori-data-hub> root@vps1 root@vps2
+```
+
+Tiap VPS dipasang lewat SSH Anda sendiri, didaftarkan ke Hub, lalu berkas pendaftarannya dihapus.
+
+## Scan web (OWASP)
+
+```sh
+ronda web contoh.com 203.0.113.10:8080
+```
+
+Hanya beberapa permintaan GET: paksaan HTTPS, HSTS, CSP dan header lain, cookie, CORS, versi server, daftar
+direktori, serta berkas terbuka (`.env`, `.git`, `server-status`, `phpinfo`). Ini sebagian kecil OWASP Top 10,
+bukan uji penetrasi: injeksi, autentikasi, dan logika aplikasi tidak diuji. Pakai hanya untuk situs milik sendiri
+atau yang Anda berwenang memeriksanya.
+
+Agar diperiksa berkala dan tampil di dashboard Hub, tambahkan ke `tools.json` di salah satu perangkat:
+
+```json
+{ "web": ["contoh.com"] }
+```
+
+## SSH, panel, dan database hanya lewat WireGuard
+
+Untuk server Linux dengan `wireguard-tools` dan `nftables`. Koneksi aplikasi di komputer Anda tidak diubah:
+hanya lalu lintas ke server itu yang masuk VPN. Siapkan dulu akses konsol dari penyedia VPS sebagai cadangan.
+
+1. Di komputer Anda, pasang aplikasi WireGuard, buat tunnel kosong, lalu salin kunci publiknya.
+2. Di server: `sudo sh wg-protect.sh setup <kunci-publik> <ip-publik-server>`, lalu impor konfigurasi yang
+   dicetak dan sambungkan.
+3. Masuk lewat `10.77.0.1`, lalu `sudo sh wg-protect.sh lock 22,5432` (port yang ingin ditutup dari internet).
+4. Buka sesi SSH baru ke `10.77.0.1`, jalankan `sudo sh wg-protect.sh confirm`.
+
+Tanpa konfirmasi, kunci batal sendiri dalam 5 menit. `unlock` melepasnya, `status` menampilkan keadaan.
+Port yang diterbitkan Docker ikut ditutup. Layanan yang hanya perlu diakses lokal tetap sebaiknya
+didengarkan di `127.0.0.1`.

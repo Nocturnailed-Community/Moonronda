@@ -3,6 +3,7 @@
 mod linux;
 mod macos;
 pub mod tools;
+pub mod webscan;
 mod windows;
 
 use ronda_core::{exec, Finding, Severity, Status, ATTACK_VERSION};
