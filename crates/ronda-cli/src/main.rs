@@ -12,10 +12,10 @@ use std::io::Write;
 #[command(
     name = "ronda",
     version,
-    about = "Moonronda: pemantau keamanan Linux, Windows, dan macOS"
+    about = "Moonronda: a security monitor for Linux, Windows, and macOS"
 )]
 struct Cli {
-    /// Format keluaran.
+    /// Output format.
     #[arg(long, value_enum, default_value_t = Format::Table, global = true)]
     format: Format,
     #[command(subcommand)]
@@ -30,73 +30,73 @@ enum Format {
 
 #[derive(Subcommand)]
 enum Cmd {
-    /// Jalankan pemeriksaan keamanan.
+    /// Run the security checks.
     Scan,
-    /// Tampilkan perbaikan, jalankan, lalu cek ulang.
+    /// Show a fix, run it, then check again.
     Fix {
-        /// ID pemeriksaan (lihat `ronda scan`).
+        /// Check ID (see `ronda scan`).
         id: Option<String>,
-        /// Semua yang gagal, kecuali yang bisa memutus akses.
+        /// Everything that failed, except fixes that can cut off access.
         #[arg(long, conflicts_with = "id")]
         all: bool,
-        /// Jalankan tanpa bertanya.
+        /// Run without asking.
         #[arg(long)]
         yes: bool,
     },
-    /// Bandingkan berkas dan entri persistensi dengan baseline.
+    /// Compare files and persistence entries with the baseline.
     Integrity,
-    /// Paket, port terbuka, ekstensi, server MCP, dan hooks.
+    /// Packages, open ports, extensions, MCP servers, and hooks.
     Inventory,
-    /// Log keamanan: sudo, SSH/RDP, gagal login, akun baru.
+    /// Security logs: sudo, SSH/RDP, failed logins, new accounts.
     Logs {
         #[arg(long, default_value_t = 24)]
         hours: u32,
     },
-    /// Riwayat perubahan dan insiden.
+    /// History of changes and incidents.
     Events {
         #[arg(long, default_value_t = 50)]
         limit: u32,
     },
-    /// Hubungkan perangkat ke Moonronda Hub.
+    /// Connect this device to a Moonronda Hub.
     Agent {
         #[command(subcommand)]
         action: AgentCmd,
     },
-    /// Periksa situs Anda sendiri secara pasif (header, HTTPS, cookie, berkas terbuka; OWASP Top 10).
+    /// Passively check your own site (headers, HTTPS, cookies, exposed files; OWASP Top 10).
     Web {
-        /// Domain, IP (boleh dengan port), atau alamat lengkap. Hanya situs yang Anda berwenang memeriksanya.
+        /// Domain, IP (optionally with port), or full address. Only sites you are authorized to test.
         #[arg(required = true)]
         urls: Vec<String>,
     },
-    /// Jalankan alat tambahan (Lynis, OSV-Scanner) yang diaktifkan di tools.json.
+    /// Run the extra tools (Lynis, OSV-Scanner) enabled in tools.json.
     Tools,
-    /// Cari kunci, token, dan sandi yang tertulis di proyek. Keluar 1 jika ada.
+    /// Find hard-coded keys, tokens, and passwords in a project. Exit 1 if any.
     Secrets {
-        /// Folder atau berkas.
+        /// Folders or files.
         #[arg(default_value = ".")]
         paths: Vec<std::path::PathBuf>,
     },
-    /// Cek dependensi proyek ke OSV.dev (nama dan versi dikirim). Keluar 1 jika ada yang rentan.
+    /// Check project dependencies against OSV.dev (names and versions are sent). Exit 1 if vulnerable.
     Deps {
         #[arg(default_value = ".")]
         dir: std::path::PathBuf,
     },
-    /// Laporan diagnosis (sistem, disk, jaringan, port, temuan) untuk tim IT.
+    /// Diagnostic report (system, disks, network, ports, findings) for an IT team.
     Report {
-        /// Simpan ke berkas; tanpa ini ditampilkan di layar.
+        /// Save to a file; without this it is printed.
         #[arg(long)]
         out: Option<std::path::PathBuf>,
     },
-    /// Kirim peringatan ke Telegram, Discord, dan email.
+    /// Send alerts to Telegram, Discord, and email.
     Notify {
         #[command(subcommand)]
         action: NotifyCmd,
     },
-    /// Server MCP (stdio) hanya-baca untuk agen AI.
+    /// Read-only MCP server (stdio) for AI agents.
     Mcp,
-    /// Periksa keutuhan rantai hash.
+    /// Check the hash chain.
     Verify,
-    /// Tanya daemon rondad.
+    /// Ask the rondad daemon.
     Daemon {
         #[arg(value_enum)]
         query: Query,
@@ -105,21 +105,21 @@ enum Cmd {
 
 #[derive(Subcommand)]
 enum NotifyCmd {
-    /// Buat berkas pengaturan contoh (alerts.json) untuk diisi.
+    /// Create a sample settings file (alerts.json) to fill in.
     Init,
-    /// Kirim pesan uji ke semua saluran yang diisi.
+    /// Send a test message to every filled-in channel.
     Test,
-    /// Periksa sekarang dan kirim temuan yang gagal (untuk cron tanpa rondad).
+    /// Check now and send failed findings (for cron without rondad).
     Send,
 }
 
 #[derive(Subcommand)]
 enum AgentCmd {
-    /// Simpan berkas pendaftaran dari `ronda-hub enroll`.
+    /// Store the enrollment file from `ronda-hub enroll`.
     Join { bundle: std::path::PathBuf },
-    /// Periksa sekarang dan kirim laporan ke Hub.
+    /// Check now and send a report to the Hub.
     Send,
-    /// Berhenti mengirim laporan dan hapus kunci perangkat.
+    /// Stop reporting and delete the device key.
     Leave,
 }
 
@@ -136,7 +136,7 @@ fn notify(action: NotifyCmd) -> Result<()> {
     let dir = ronda_daemon::data_dir();
     if let NotifyCmd::Init = action {
         let path = alerts::init(&dir, ronda_daemon::is_elevated()).map_err(anyhow::Error::msg)?;
-        println!("Isi {} lalu jalankan `ronda notify test`.", path.display());
+        println!("Fill in {} then run `ronda notify test`.", path.display());
         return Ok(());
     }
     let config = alerts::load(&dir)
@@ -144,24 +144,24 @@ fn notify(action: NotifyCmd) -> Result<()> {
         .filter(|c| c.is_configured())
         .with_context(|| {
             format!(
-                "belum diatur: jalankan `ronda notify init`, lalu isi {}",
+                "not set up: run `ronda notify init`, then fill in {}",
                 alerts::config_path(&dir).display()
             )
         })?;
     let lines: Vec<String> = match action {
-        NotifyCmd::Test => vec!["Pesan uji: notifikasi Moonronda sudah tersambung.".into()],
+        NotifyCmd::Test => vec!["Test message: Moonronda notifications are connected.".into()],
         _ => alerts::failed(&ronda_checks::scan(), config.min_severity)
             .map(|f| alerts::line(f.severity, &f.title))
             .collect(),
     };
     if lines.is_empty() {
-        println!("Tidak ada temuan yang perlu dikirim.");
+        println!("No findings need to be sent.");
         return Ok(());
     }
     let mut failed = false;
     for (name, result) in config.send(&alerts::message(&lines)) {
         match result {
-            Ok(()) => println!("{name}: terkirim"),
+            Ok(()) => println!("{name}: sent"),
             Err(e) => {
                 failed = true;
                 println!("{name}: {e}");
@@ -169,7 +169,7 @@ fn notify(action: NotifyCmd) -> Result<()> {
         }
     }
     if failed {
-        bail!("sebagian pengiriman gagal");
+        bail!("some messages could not be sent");
     }
     Ok(())
 }
@@ -177,11 +177,11 @@ fn notify(action: NotifyCmd) -> Result<()> {
 fn main() -> Result<()> {
     let cli = Cli::parse();
     let json = cli.format == Format::Json;
-    let store = || Store::open(&ronda_daemon::data_dir()).context("tidak bisa membuka penyimpanan");
+    let store = || Store::open(&ronda_daemon::data_dir()).context("cannot open the store");
     match cli.cmd {
         Cmd::Scan => {
             if !ronda_daemon::is_elevated() {
-                eprintln!("Catatan: tanpa hak admin/root, sebagian pemeriksaan akan berstatus ?");
+                eprintln!("Note: without admin/root rights some checks will show ?");
             }
             print_findings(&ronda_checks::scan(), json)?;
         }
@@ -189,14 +189,14 @@ fn main() -> Result<()> {
         Cmd::Integrity => {
             let (first, changes) = ronda_daemon::integrity(&mut store()?)?;
             if first {
-                eprintln!("Baseline disimpan. Jalankan lagi nanti untuk melihat perubahan.");
+                eprintln!("Baseline saved. Run again later to see changes.");
             }
             print_events(&changes, json)?;
         }
         Cmd::Inventory => print_items(&ronda_daemon::inventory(), json)?,
         Cmd::Logs { hours } => {
             if !ronda_daemon::is_elevated() {
-                eprintln!("Catatan: tanpa hak admin/root, log bisa tidak lengkap atau ditolak.");
+                eprintln!("Note: without admin/root rights logs may be incomplete or denied.");
             }
             print_events(&ronda_daemon::logs(hours)?, json)?
         }
@@ -213,14 +213,14 @@ fn main() -> Result<()> {
             }
             print_findings(&findings, json)?;
             if !failed.is_empty() {
-                bail!("tidak bisa diperiksa: {}", failed.join("; "));
+                bail!("could not be checked: {}", failed.join("; "));
             }
         }
         Cmd::Tools => {
             let results = ronda_daemon::run_tools(&ronda_daemon::data_dir())?;
             if results.runs.is_empty() {
                 eprintln!(
-                    "Tidak ada alat yang aktif. Buat {} (lihat docs/hub.md).",
+                    "No tool is enabled. Create {} (see docs/hub.md).",
                     ronda_daemon::data_dir().join("tools.json").display()
                 );
             }
@@ -246,7 +246,7 @@ fn main() -> Result<()> {
                         .and_then(|mut f| f.write_all(report.as_bytes()))
                         .with_context(|| path.display().to_string())?;
                     println!(
-                        "Laporan disimpan di {}. Baca dulu sebelum dikirim.",
+                        "Report saved to {}. Read it before sending.",
                         path.display()
                     );
                 }
@@ -260,8 +260,8 @@ fn main() -> Result<()> {
             &mcp::Device,
         )?,
         Cmd::Verify => match store()?.verify()? {
-            Ok(n) => println!("Rantai utuh: {n} event."),
-            Err(at) => bail!("rantai rusak mulai event ke-{at}"),
+            Ok(n) => println!("Chain intact: {n} events."),
+            Err(at) => bail!("chain broken from event {at}"),
         },
         Cmd::Daemon { query } => {
             let request = match query {
@@ -272,11 +272,11 @@ fn main() -> Result<()> {
                 Query::Rescan => Request::Rescan,
             };
             match ronda_ipc::call(&request)? {
-                Response::Pong { version } => println!("rondad {version} aktif"),
+                Response::Pong { version } => println!("rondad {version} is running"),
                 Response::Findings(f) => print_findings(&f, json)?,
                 Response::Events(e) => print_events(&e, json)?,
                 Response::Inventory(i) => print_items(&i, json)?,
-                Response::Accepted => println!("Pemeriksaan ulang dijadwalkan."),
+                Response::Accepted => println!("Rescan scheduled."),
                 Response::Error(e) => bail!(e),
             }
         }
@@ -291,7 +291,7 @@ fn secrets(paths: &[std::path::PathBuf], json: bool) -> Result<()> {
         let report = ronda_checks::secrets::scan(path).map_err(anyhow::Error::msg)?;
         if report.truncated {
             eprintln!(
-                "Catatan: {} terlalu besar, sebagian tidak diperiksa.",
+                "Note: {} is too large, part of it was not checked.",
                 path.display()
             );
         }
@@ -310,11 +310,11 @@ fn secrets(paths: &[std::path::PathBuf], json: bool) -> Result<()> {
                 clean(&h.hint)
             );
         }
-        println!("{} temuan di {files} berkas.", hits.len());
+        println!("{} findings in {files} files.", hits.len());
     }
     if !hits.is_empty() {
         bail!(
-            "ada rahasia tertulis; pindahkan ke variabel lingkungan atau tandai barisnya dengan '{}'",
+            "hard-coded secrets found; move them to environment variables or mark the line with '{}'",
             ronda_checks::secrets::IGNORE
         );
     }
@@ -336,17 +336,17 @@ fn dependencies(dir: &std::path::Path, json: bool) -> Result<()> {
             }
         }
         println!(
-            "{} paket rentan dari {}.",
+            "{} vulnerable packages out of {}.",
             report.vulnerable.len(),
             report.checked
         );
     }
     // Nol paket berarti tidak ada yang diperiksa: jangan dianggap lulus di CI.
     if report.checked == 0 {
-        bail!("tidak ada dependensi yang terbaca di {dir}");
+        bail!("no dependencies could be read in {dir}");
     }
     if !report.vulnerable.is_empty() {
-        bail!("ada dependensi rentan");
+        bail!("vulnerable dependencies found");
     }
     Ok(())
 }
@@ -355,32 +355,29 @@ fn agent(action: AgentCmd) -> Result<()> {
     let dir = ronda_daemon::data_dir();
     let elevated = ronda_daemon::is_elevated();
     if !elevated {
-        eprintln!(
-            "Catatan: rondad memakai data root/Administrator; jalankan perintah ini sebagai admin."
-        );
+        eprintln!("Note: rondad uses root/Administrator data; run this command as admin.");
     }
     match action {
         AgentCmd::Join { bundle } => {
             let b = ronda_agent::join(&dir, &bundle, elevated)?;
-            println!("Bergabung sebagai '{}' ke {}.", b.name, b.hub);
+            println!("Joined as '{}' to {}.", b.name, b.hub);
             println!(
-                "Hapus berkas {} setelah ini: isinya kunci pribadi.",
+                "Delete {} now: it contains a private key.",
                 bundle.display()
             );
         }
         AgentCmd::Send => {
-            let b =
-                ronda_agent::load(&dir)?.context("belum bergabung: ronda agent join <berkas>")?;
+            let b = ronda_agent::load(&dir)?.context("not joined: ronda agent join <file>")?;
             let store = Store::open(&dir)?;
             store.put("findings", &ronda_checks::scan())?;
             store.put("inventory", &ronda_daemon::inventory())?;
             ronda_daemon::run_tools(&dir)?;
             ronda_agent::send(&b, &ronda_agent::report(&dir)?)?;
-            println!("Laporan terkirim ke {}.", b.hub);
+            println!("Report sent to {}.", b.hub);
         }
         AgentCmd::Leave => {
             ronda_agent::leave(&dir)?;
-            println!("Kunci perangkat dihapus. Cabut juga di Hub: ronda-hub revoke <nama>.");
+            println!("Device key deleted. Also revoke it on the Hub: ronda-hub revoke <name>.");
         }
     }
     Ok(())
@@ -389,13 +386,13 @@ fn agent(action: AgentCmd) -> Result<()> {
 fn fix(id: Option<String>, all: bool, yes: bool) -> Result<()> {
     let checks: Vec<_> = match id {
         Some(id) => {
-            vec![ronda_checks::find(&id).with_context(|| format!("tidak ada pemeriksaan '{id}'"))?]
+            vec![ronda_checks::find(&id).with_context(|| format!("there is no check '{id}'"))?]
         }
         None if all => ronda_checks::catalog()
             .iter()
             .filter(|c| c.fix.is_some() && !c.disrupts_access)
             .collect(),
-        None => bail!("sebutkan ID pemeriksaan atau --all"),
+        None => bail!("give a check ID or --all"),
     };
     let mut failed = 0;
     for check in checks {
@@ -404,7 +401,7 @@ fn fix(id: Option<String>, all: bool, yes: bool) -> Result<()> {
             // Status "?" tidak diperbaiki: keadaannya belum diketahui.
             if !all {
                 println!(
-                    "{}: status {}, tidak ada yang diubah. {}",
+                    "{}: status {}, nothing changed. {}",
                     check.id,
                     mark(before.status),
                     before.evidence
@@ -412,36 +409,36 @@ fn fix(id: Option<String>, all: bool, yes: bool) -> Result<()> {
             }
             continue;
         }
-        println!("\n{} ({})\nRisiko : {}", check.title, check.id, check.risk);
+        println!("\n{} ({})\nRisk   : {}", check.title, check.id, check.risk);
         let Some(command) = check.fix else {
-            println!("Tidak ada perbaikan otomatis; perlu ditangani manual.");
+            println!("No automatic fix; handle it manually.");
             continue;
         };
-        println!("Perintah: {command}");
+        println!("Command: {command}");
         if check.disrupts_access {
-            println!("PERINGATAN: bisa memutus akses, terutama di server jarak jauh.");
+            println!("WARNING: this can cut off access, especially on a remote server.");
         }
         if !yes && !confirm()? {
-            println!("Dilewati.");
+            println!("Skipped.");
             continue;
         }
         if let Err(e) = ronda_checks::apply_fix(check) {
-            println!("Gagal: {e}");
+            println!("Failed: {e}");
             failed += 1;
             continue;
         }
         let after = ronda_checks::run_check(check);
-        println!("Cek ulang: {}", mark(after.status));
+        println!("Checked again: {}", mark(after.status));
         failed += usize::from(after.status != Status::Pass);
     }
     if failed > 0 {
-        bail!("{failed} perbaikan belum berhasil");
+        bail!("{failed} fixes did not succeed");
     }
     Ok(())
 }
 
 fn confirm() -> Result<bool> {
-    print!("Jalankan? [y/N] ");
+    print!("Run it? [y/N] ");
     std::io::stdout().flush()?;
     let mut s = String::new();
     std::io::stdin().read_line(&mut s)?;
@@ -450,10 +447,10 @@ fn confirm() -> Result<bool> {
 
 fn mark(s: Status) -> &'static str {
     match s {
-        Status::Pass => "LULUS",
-        Status::Fail => "GAGAL",
+        Status::Pass => "PASS",
+        Status::Fail => "FAIL",
         Status::Unknown => "?",
-        Status::Skipped => "LEWAT",
+        Status::Skipped => "SKIP",
     }
 }
 
@@ -477,10 +474,10 @@ fn clean(s: &str) -> String {
 
 fn severity(s: Severity) -> &'static str {
     match s {
-        Severity::Low => "rendah",
-        Severity::Medium => "sedang",
-        Severity::High => "tinggi",
-        Severity::Critical => "kritis",
+        Severity::Low => "low",
+        Severity::Medium => "medium",
+        Severity::High => "high",
+        Severity::Critical => "critical",
     }
 }
 
@@ -498,12 +495,12 @@ fn print_findings(findings: &[Finding], json: bool) -> Result<()> {
             std::cmp::Reverse(f.severity),
         )
     });
-    println!("{:<6} {:<7} {:<26} JUDUL", "STATUS", "BOBOT", "ID");
+    println!("{:<6} {:<8} {:<26} TITLE", "STATUS", "LEVEL", "ID");
     for f in &sorted {
         let style = color(f.status);
         // anstream membuang warna jika keluaran bukan terminal atau NO_COLOR diisi.
         anstream::println!(
-            "{style}{:<6}{style:#} {:<7} {:<26} {}",
+            "{style}{:<6}{style:#} {:<8} {:<26} {}",
             mark(f.status),
             severity(f.severity),
             f.id,
@@ -512,7 +509,7 @@ fn print_findings(findings: &[Finding], json: bool) -> Result<()> {
     }
     let count = |s| findings.iter().filter(|f| f.status == s).count();
     println!(
-        "\n{} lulus, {} gagal, {} tidak diketahui, {} dilewati. Perbaiki: ronda fix <ID>",
+        "\n{} passed, {} failed, {} unknown, {} skipped. Fix: ronda fix <ID>",
         count(Status::Pass),
         count(Status::Fail),
         count(Status::Unknown),
@@ -527,7 +524,7 @@ fn print_events(events: &[Event], json: bool) -> Result<()> {
         return Ok(());
     }
     if events.is_empty() {
-        println!("Tidak ada event.");
+        println!("No events.");
     }
     for e in events {
         println!(
@@ -554,7 +551,7 @@ fn print_items(items: &[Item], json: bool) -> Result<()> {
             clean(&i.version)
         );
     }
-    println!("\n{} item.", items.len());
+    println!("\n{} items.", items.len());
     Ok(())
 }
 

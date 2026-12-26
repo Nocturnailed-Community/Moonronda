@@ -365,7 +365,7 @@ pub fn run() -> Result<()> {
                 let _ = tx.send(Event::new(
                     "error",
                     name,
-                    format!("kolektor berhenti: {e:#}"),
+                    format!("collector stopped: {e:#}"),
                     None,
                 ));
             }

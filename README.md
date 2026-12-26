@@ -19,8 +19,7 @@ A security monitor for Linux, Windows, and macOS, written in Rust.
 
 Your data stays on your device or on your own Hub, with no telemetry. Moonronda is **not an antivirus**.
 
-*Ronda* is the Indonesian neighborhood night watch. The `ronda` command and the Hub dashboard still print partly in
-Indonesian; the desktop app and the guide are in English.
+*Ronda* is the Indonesian neighborhood night watch.
 
 ## Features
 

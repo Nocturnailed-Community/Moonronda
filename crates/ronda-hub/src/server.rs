@@ -19,17 +19,14 @@ const MAX_REPORT: usize = 16 << 20;
 
 pub fn open(dir: &Path) -> Result<Db> {
     if !dir.join("ca.pem").is_file() {
-        bail!(
-            "Hub belum dibuat di {}: jalankan ronda-hub init",
-            dir.display()
-        );
+        bail!("no Hub in {}: run ronda-hub init", dir.display());
     }
     Db::open(dir)
 }
 
 pub fn new_token(db: &Db) -> Result<String> {
     let mut bytes = [0u8; 16];
-    getrandom::fill(&mut bytes).map_err(|e| anyhow::anyhow!("acak: {e}"))?;
+    getrandom::fill(&mut bytes).map_err(|e| anyhow::anyhow!("random: {e}"))?;
     let token: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
     db.put("token", &hash(token.as_bytes()))?;
     Ok(token)
@@ -37,15 +34,15 @@ pub fn new_token(db: &Db) -> Result<String> {
 
 /// Mengembalikan token dashboard.
 pub fn init(dir: &Path, names: &[String], agent_port: u16) -> Result<String> {
-    let first = names.first().context("butuh --name")?;
+    let first = names.first().context("--name is required")?;
     if names
         .iter()
         .any(|n| n.is_empty() || n.contains(['/', ' ', '\n']))
     {
-        bail!("--name harus nama host atau alamat IP");
+        bail!("--name must be a host name or IP address");
     }
     if dir.join("ca.pem").exists() {
-        bail!("Hub sudah ada di {}", dir.display());
+        bail!("a Hub already exists in {}", dir.display());
     }
     create_dir(dir)?;
     pki::init(dir, names)?;
@@ -64,13 +61,13 @@ pub fn enroll(dir: &Path, name: &str, label: &str, out: &Path) -> Result<()> {
     // Nama dipakai di URL dashboard dan nama berkas.
     let valid = |c: char| c.is_ascii_alphanumeric() || "-_.".contains(c);
     if name.is_empty() || name.len() > 64 || name.starts_with('.') || !name.chars().all(valid) {
-        bail!("nama hanya boleh huruf, angka, '-', '_', dan '.' (maksimal 64)");
+        bail!("a name may only use letters, digits, '-', '_', and '.' (64 at most)");
     }
     let db = open(dir)?;
     let issued = pki::issue(dir, name)?;
     let bundle = ronda_agent::Bundle {
         name: name.into(),
-        hub: db.get("url")?.context("alamat Hub tidak ada")?,
+        hub: db.get("url")?.context("the Hub address is missing")?,
         ca: std::fs::read_to_string(dir.join("ca.pem"))?,
         cert: issued.cert,
         key: issued.key,
@@ -108,21 +105,19 @@ fn tls(dir: &Path, client_auth: bool) -> Result<Arc<ServerConfig>> {
 }
 
 fn receive(db: &Mutex<Db>, peer: Option<&[u8]>, request: &http::Request) -> Result<Response> {
-    let mut db = db
-        .lock()
-        .map_err(|_| anyhow::anyhow!("penyimpanan rusak"))?;
+    let mut db = db.lock().map_err(|_| anyhow::anyhow!("store is broken"))?;
     // Identitas perangkat hanya dari sertifikatnya, bukan dari isi laporan.
     let device = match peer {
         Some(cert) => db.authorize(&hash(cert))?,
         None => None,
     };
     let Some(device) = device else {
-        return Ok(Response::text(403, "perangkat tidak terdaftar"));
+        return Ok(Response::text(403, "device not enrolled"));
     };
     if request.method != "POST" || request.path != "/v1/report" {
-        return Ok(Response::text(404, "tidak ada"));
+        return Ok(Response::text(404, "not found"));
     }
-    let report: Report = serde_json::from_slice(&request.body).context("laporan tidak valid")?;
+    let report: Report = serde_json::from_slice(&request.body).context("invalid report")?;
     db.save_report(device, report)?;
     // Sengaja tanpa isi: Hub tidak mengirim perintah ke agen.
     Ok(Response::text(200, ""))
@@ -130,7 +125,7 @@ fn receive(db: &Mutex<Db>, peer: Option<&[u8]>, request: &http::Request) -> Resu
 
 fn failed(e: anyhow::Error) -> Response {
     eprintln!("{e:#}");
-    Response::text(500, "galat di Hub")
+    Response::text(500, "Hub error")
 }
 
 pub struct Running {
@@ -141,7 +136,7 @@ pub struct Running {
 /// Jalankan kedua layanan di thread latar.
 pub fn start(dir: &Path, agents: &str, web_addr: &str) -> Result<Running> {
     let db = open(dir)?;
-    let token: String = db.get("token")?.context("token dashboard tidak ada")?;
+    let token: String = db.get("token")?.context("the dashboard token is missing")?;
     let agent_listener = TcpListener::bind(agents).with_context(|| agents.to_string())?;
     let web_listener = TcpListener::bind(web_addr).with_context(|| web_addr.to_string())?;
     let running = Running {

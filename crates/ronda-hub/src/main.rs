@@ -1,4 +1,4 @@
-//! Moonronda Hub: menerima laporan agen lewat mTLS dan menampilkan dashboard.
+//! Moonronda Hub: receives agent reports over mTLS and shows a dashboard.
 
 mod db;
 mod http;
@@ -12,13 +12,9 @@ use clap::{Parser, Subcommand};
 use std::path::{Path, PathBuf};
 
 #[derive(Parser)]
-#[command(
-    name = "ronda-hub",
-    version,
-    about = "Moonronda Hub yang di-host sendiri"
-)]
+#[command(name = "ronda-hub", version, about = "Self-hosted Moonronda Hub")]
 struct Cli {
-    /// Direktori data Hub (berisi kunci CA; batasi aksesnya).
+    /// Hub data directory (holds the CA key; restrict access).
     #[arg(
         long,
         env = "MOONRONDA_HUB_DATA",
@@ -32,40 +28,40 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
-    /// Buat CA, sertifikat server, dan token dashboard.
+    /// Create the CA, server certificate, and dashboard token.
     Init {
-        /// Nama host atau IP Hub yang dipakai agen dan browser. Bisa lebih dari satu.
+        /// Host name or IP of the Hub used by agents and browsers. Repeatable.
         #[arg(long = "name", required = true)]
         names: Vec<String>,
-        /// Port agen, ditulis ke berkas pendaftaran.
+        /// Agent port, written into enrollment files.
         #[arg(long, default_value_t = 8444)]
         agent_port: u16,
     },
-    /// Buat berkas pendaftaran untuk satu perangkat.
+    /// Create an enrollment file for one device.
     Enroll {
         name: String,
-        /// Kelompok, misalnya produksi, kantor, atau nama klien.
+        /// Group, such as production, office, or a client name.
         #[arg(long, default_value = "")]
         label: String,
-        /// Lokasi berkas; bawaan `<nama>.ronda.json`.
+        /// Output file; default `<name>.ronda.json`.
         #[arg(long)]
         out: Option<PathBuf>,
     },
-    /// Cabut akses satu perangkat.
+    /// Revoke one device.
     Revoke { name: String },
-    /// Daftar perangkat.
+    /// List devices.
     Devices,
-    /// Buat token dashboard baru.
+    /// Create a new dashboard token.
     Token,
-    /// Jalankan Hub.
+    /// Run the Hub.
     Serve {
-        /// Alamat untuk agen (mTLS).
+        /// Address for agents (mTLS).
         #[arg(long, default_value = "0.0.0.0:8444")]
         agents: String,
-        /// Alamat dashboard. Bawaan hanya bisa dibuka dari mesin Hub sendiri.
+        /// Dashboard address. By default only reachable from the Hub machine.
         #[arg(long, default_value = "127.0.0.1:8443")]
         web: String,
-        /// Jangan hubungi OSV.dev dan CISA (cek kerentanan mati).
+        /// Do not contact OSV.dev and CISA (vulnerability checks off).
         #[arg(long)]
         no_vuln: bool,
     },
@@ -81,7 +77,7 @@ fn create_dir(dir: &Path) -> Result<()> {
     // Direktori ini berisi kunci CA: hanya pembuatnya, SYSTEM, dan Administrators.
     #[cfg(windows)]
     {
-        let var = |k: &str| std::env::var(k).with_context(|| format!("{k} tidak ada"));
+        let var = |k: &str| std::env::var(k).with_context(|| format!("{k} is not set"));
         let user = format!("{}\\{}:(OI)(CI)F", var("USERDOMAIN")?, var("USERNAME")?);
         let path = dir.display().to_string();
         let args = [
@@ -93,7 +89,7 @@ fn create_dir(dir: &Path) -> Result<()> {
             "*S-1-5-32-544:(OI)(CI)F",
         ];
         ronda_core::exec::stdout("icacls", &args)
-            .map_err(|e| anyhow::anyhow!("gagal membatasi akses {path}: {e}"))?;
+            .map_err(|e| anyhow::anyhow!("could not restrict access to {path}: {e}"))?;
     }
     Ok(())
 }
@@ -104,29 +100,29 @@ fn main() -> Result<()> {
     match cli.cmd {
         Cmd::Init { names, agent_port } => {
             let token = server::init(dir, &names, agent_port)?;
-            println!("Hub dibuat di {}.", dir.display());
+            println!("Hub created in {}.", dir.display());
             print_token(&token);
-            println!("Berikutnya: ronda-hub enroll <nama>, lalu ronda-hub serve.");
+            println!("Next: ronda-hub enroll <name>, then ronda-hub serve.");
         }
         Cmd::Enroll { name, label, out } => {
             let out = out.unwrap_or_else(|| format!("{name}.ronda.json").into());
             server::enroll(dir, &name, &label, &out)?;
             println!(
-                "{} dibuat. Salin dengan aman ke perangkat, jalankan `ronda agent join`, lalu hapus.",
+                "{} created. Copy it to the device securely, run `ronda agent join`, then delete it.",
                 out.display()
             );
         }
         Cmd::Revoke { name } => {
             if !server::open(dir)?.revoke(&name)? {
-                bail!("tidak ada perangkat aktif bernama '{name}'");
+                bail!("no active device named '{name}'");
             }
-            println!("Akses {name} dicabut.");
+            println!("Access of {name} revoked.");
         }
         Cmd::Devices => {
             for d in server::open(dir)?.devices()? {
                 let seen = match d.last_seen {
-                    Some(t) => format!("{} detik lalu", ronda_core::now().saturating_sub(t)),
-                    None => "belum pernah".into(),
+                    Some(t) => format!("{} seconds ago", ronda_core::now().saturating_sub(t)),
+                    None => "never".into(),
                 };
                 println!("{:<24} {:<16} {seen}", d.name, d.label);
             }
@@ -139,11 +135,11 @@ fn main() -> Result<()> {
         } => {
             let hub = server::start(dir, &agents, &web)?;
             eprintln!(
-                "Agen: {} (mTLS). Dashboard: https://{}",
+                "Agents: {} (mTLS). Dashboard: https://{}",
                 hub.agents, hub.web
             );
             if no_vuln {
-                eprintln!("Cek kerentanan dimatikan.");
+                eprintln!("Vulnerability checks are off.");
                 loop {
                     std::thread::park();
                 }
@@ -151,7 +147,7 @@ fn main() -> Result<()> {
             let db = server::open(dir)?;
             let source = vuln::Online::new();
             loop {
-                if let Err(e) = vuln::refresh(&db, &source).context("cek kerentanan") {
+                if let Err(e) = vuln::refresh(&db, &source).context("vulnerability check") {
                     eprintln!("{e:#}");
                 }
                 std::thread::sleep(std::time::Duration::from_secs(60));
@@ -162,8 +158,8 @@ fn main() -> Result<()> {
 }
 
 fn print_token(token: &str) {
-    println!("Masuk ke dashboard dengan pengguna 'admin' dan kata sandi: {token}");
-    println!("Hanya ditampilkan sekali. Ganti dengan `ronda-hub token`.");
+    println!("Sign in to the dashboard as 'admin' with password: {token}");
+    println!("Shown only once. Replace it with `ronda-hub token`.");
 }
 
 #[cfg(test)]

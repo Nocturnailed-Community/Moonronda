@@ -92,11 +92,7 @@ pub fn classify(process: &str, msg: &str) -> Option<(&'static str, String, Optio
         }
         let user = msg.split(" : ").next()?.trim();
         let cmd = msg.split("COMMAND=").nth(1)?.split_whitespace().next()?;
-        return Some((
-            "sudo",
-            format!("{user} menjalankan sudo {cmd}"),
-            Some("T1548.003"),
-        ));
+        return Some(("sudo", format!("{user} ran sudo {cmd}"), Some("T1548.003")));
     }
     None
 }

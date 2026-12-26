@@ -21,7 +21,7 @@ echo "django==2.0.0" >"$work/proyek/requirements.txt"
 
 ./scripts/install.sh
 hub=target/release/ronda-hub
-token=$($hub --data "$work/hub" init --name 127.0.0.1 | sed -n 's/.*kata sandi: //p')
+token=$($hub --data "$work/hub" init --name 127.0.0.1 | sed -n 's/.*password: //p')
 $hub --data "$work/hub" serve --no-vuln &
 hub_pid=$!
 trap 'kill $hub_pid; ./scripts/install.sh --uninstall; rm -rf "$work"' EXIT
@@ -54,7 +54,7 @@ until page 2>/dev/null | grep -q 'osv-scanner:'; do
 done
 page >"$work/page.html"
 grep -q 'lynis:' "$work/page.html"
-if grep -q 'gagal: ' "$work/page.html"; then
+if grep -q 'failed: ' "$work/page.html"; then
     cat "$work/page.html"
     echo "Ada alat yang gagal" >&2
     exit 1
