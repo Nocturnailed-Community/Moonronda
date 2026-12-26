@@ -68,6 +68,11 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
 
 Copot dengan `--uninstall` (Linux/macOS) atau `-Uninstall` (Windows).
 
+## Panduan
+
+[docs/panduan.md](docs/panduan.md): pasang, pemakaian, untuk developer (`ronda secrets`, `ronda deps`), untuk IT support
+(`ronda report`), server, dan pemecahan masalah.
+
 ## Pemakaian
 
 ```sh

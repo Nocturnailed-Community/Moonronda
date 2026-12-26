@@ -3,7 +3,10 @@ import { computed, onMounted, onUnmounted, reactive, ref, watch, watchEffect } f
 import { call, inApp } from './api.js'
 import { providers, settings } from './ai.js'
 import { dismiss, levels, muted, notify, toasts } from './notify.js'
+import Bantuan from './Bantuan.vue'
 import Osv from './Osv.vue'
+import Panduan from './Panduan.vue'
+import Rahasia from './Rahasia.vue'
 import Vps from './Vps.vue'
 import banner from '../../../crates/ronda-hub/src/ronda.svg'
 
@@ -14,7 +17,10 @@ const pages = [
   ['event', 'Riwayat', 'M3 12h4l3-8 4 16 3-8h4'],
   ['web', 'Scan web', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'],
   ['osv', 'Kerentanan', 'M12 9v4M12 17h0M10.3 4l-8 14a2 2 0 0 0 1.7 3h16a2 2 0 0 0 1.7-3l-8-14a2 2 0 0 0-3.4 0z'],
-  ['vps', 'Server VPS', 'M4 4h16v6H4zM4 14h16v6H4zM7 7h0M7 17h0'],
+  ['vps', 'Server', 'M4 4h16v6H4zM4 14h16v6H4zM7 7h0M7 17h0'],
+  ['rahasia', 'Rahasia di kode', 'M15 7a4 4 0 1 1-3.5 6L8 16.500V19H5v-3l5.500-5.500A4 4 0 0 1 15 7zM15.500 10.500h0'],
+  ['bantuan', 'Bantuan IT', 'M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H4zM17 14h3v5h-3z'],
+  ['panduan', 'Panduan', 'M4 5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 1h14'],
   ['asisten', 'Asisten AI', 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z'],
   ['notifikasi', 'Notifikasi', 'M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0'],
 ]
@@ -399,6 +405,9 @@ async function copy(f) {
     </section>
 
     <Osv v-if="page === 'osv'" />
+    <Rahasia v-if="page === 'rahasia'" />
+    <Bantuan v-if="page === 'bantuan'" />
+    <Panduan v-if="page === 'panduan'" />
     <Vps v-if="page === 'vps'" @web="webFor" />
 
     <section v-if="page === 'web'">

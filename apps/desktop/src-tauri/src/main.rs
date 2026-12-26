@@ -5,9 +5,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod ai;
-mod osv;
 mod vps;
 
+use ronda_checks::{deps, secrets, support};
 use ronda_core::{Event, Finding, Item};
 use ronda_store::Store;
 use serde::Serialize;
@@ -108,19 +108,30 @@ async fn web_scan(target: String) -> Result<Vec<Finding>, String> {
 }
 
 #[tauri::command]
-async fn deps_list(dir: String) -> Result<osv::Project, String> {
-    blocking(move || osv::list(&dir)).await
+async fn deps_list(dir: String) -> Result<deps::Project, String> {
+    blocking(move || deps::list(&dir)).await
 }
 
 /// Mengirim nama dan versi dependensi ke OSV.dev; tampilan memintanya setelah `deps_list`.
 #[tauri::command]
-async fn deps_check(dir: String) -> Result<osv::Report, String> {
-    blocking(move || osv::check(&dir)).await
+async fn deps_check(dir: String) -> Result<deps::Report, String> {
+    blocking(move || deps::check(&dir)).await
 }
 
 #[tauri::command]
 async fn port_check(host: String) -> Result<Vec<vps::Port>, String> {
     blocking(move || vps::check(&host)).await
+}
+
+/// Hanya membaca; nilai rahasia tidak dikirim utuh ke tampilan.
+#[tauri::command]
+async fn secret_scan(dir: String) -> Result<secrets::Report, String> {
+    blocking(move || secrets::scan(std::path::Path::new(dir.trim()))).await
+}
+
+#[tauri::command]
+async fn support_report() -> Result<String, String> {
+    blocking(|| Ok(support::report())).await
 }
 
 fn finding(id: &str) -> Result<ronda_core::Finding, String> {
@@ -158,7 +169,9 @@ fn main() {
             web_scan,
             deps_list,
             deps_check,
-            port_check
+            port_check,
+            secret_scan,
+            support_report
         ])
         .run(tauri::generate_context!())
         .expect("gagal menjalankan Moonronda");

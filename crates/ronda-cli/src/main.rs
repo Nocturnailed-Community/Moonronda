@@ -69,6 +69,23 @@ enum Cmd {
     },
     /// Jalankan alat tambahan (Lynis, OSV-Scanner) yang diaktifkan di tools.json.
     Tools,
+    /// Cari kunci, token, dan sandi yang tertulis di proyek. Keluar 1 jika ada.
+    Secrets {
+        /// Folder atau berkas.
+        #[arg(default_value = ".")]
+        paths: Vec<std::path::PathBuf>,
+    },
+    /// Cek dependensi proyek ke OSV.dev (nama dan versi dikirim). Keluar 1 jika ada yang rentan.
+    Deps {
+        #[arg(default_value = ".")]
+        dir: std::path::PathBuf,
+    },
+    /// Laporan diagnosis (sistem, disk, jaringan, port, temuan) untuk tim IT.
+    Report {
+        /// Simpan ke berkas; tanpa ini ditampilkan di layar.
+        #[arg(long)]
+        out: Option<std::path::PathBuf>,
+    },
     /// Server MCP (stdio) hanya-baca untuk agen AI.
     Mcp,
     /// Periksa keutuhan rantai hash.
@@ -160,6 +177,24 @@ fn main() -> Result<()> {
                 bail!(failed.join("; "));
             }
         }
+        Cmd::Secrets { paths } => secrets(&paths, json)?,
+        Cmd::Deps { dir } => dependencies(&dir, json)?,
+        Cmd::Report { out } => {
+            let report = ronda_checks::support::report();
+            match out {
+                Some(path) => {
+                    // Tidak menimpa berkas yang sudah ada.
+                    std::fs::File::create_new(&path)
+                        .and_then(|mut f| f.write_all(report.as_bytes()))
+                        .with_context(|| path.display().to_string())?;
+                    println!(
+                        "Laporan disimpan di {}. Baca dulu sebelum dikirim.",
+                        path.display()
+                    );
+                }
+                None => print!("{report}"),
+            }
+        }
         Cmd::Mcp => mcp::serve(
             std::io::stdin().lock(),
             std::io::stdout().lock(),
@@ -186,6 +221,73 @@ fn main() -> Result<()> {
                 Response::Error(e) => bail!(e),
             }
         }
+    }
+    Ok(())
+}
+
+fn secrets(paths: &[std::path::PathBuf], json: bool) -> Result<()> {
+    let mut hits = Vec::new();
+    let mut files = 0;
+    for path in paths {
+        let report = ronda_checks::secrets::scan(path).map_err(anyhow::Error::msg)?;
+        if report.truncated {
+            eprintln!(
+                "Catatan: {} terlalu besar, sebagian tidak diperiksa.",
+                path.display()
+            );
+        }
+        files += report.files;
+        hits.extend(report.hits);
+    }
+    if json {
+        println!("{}", serde_json::to_string_pretty(&hits)?);
+    } else {
+        for h in &hits {
+            println!(
+                "{}:{}  {}  {}",
+                clean(&h.file),
+                h.line,
+                h.kind,
+                clean(&h.hint)
+            );
+        }
+        println!("{} temuan di {files} berkas.", hits.len());
+    }
+    if !hits.is_empty() {
+        bail!(
+            "ada rahasia tertulis; pindahkan ke variabel lingkungan atau tandai barisnya dengan '{}'",
+            ronda_checks::secrets::IGNORE
+        );
+    }
+    Ok(())
+}
+
+fn dependencies(dir: &std::path::Path, json: bool) -> Result<()> {
+    let dir = std::path::absolute(dir)?.display().to_string();
+    let report = ronda_checks::deps::check(&dir).map_err(anyhow::Error::msg)?;
+    if json {
+        println!("{}", serde_json::to_string_pretty(&report)?);
+    } else {
+        for v in &report.vulnerable {
+            let p = &v.package;
+            println!("{} {} ({})", clean(&p.name), clean(&p.version), p.ecosystem);
+            for id in &v.ids {
+                let summary = report.summaries.get(id).map_or("", String::as_str);
+                println!("  {id}  {}", clean(summary));
+            }
+        }
+        println!(
+            "{} paket rentan dari {}.",
+            report.vulnerable.len(),
+            report.checked
+        );
+    }
+    // Nol paket berarti tidak ada yang diperiksa: jangan dianggap lulus di CI.
+    if report.checked == 0 {
+        bail!("tidak ada dependensi yang terbaca di {dir}");
+    }
+    if !report.vulnerable.is_empty() {
+        bail!("ada dependensi rentan");
     }
     Ok(())
 }
