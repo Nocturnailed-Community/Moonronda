@@ -76,3 +76,11 @@ jobs:
         working-directory: apps/desktop
       - run: npm run tauri build -- --no-bundle
         working-directory: apps/desktop
+
+  # Kunci WireGuard diuji sungguhan dengan klien dan server di network namespace terpisah.
+  wireguard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update && sudo apt-get install -y wireguard-tools nftables netcat-openbsd
+      - run: sudo sh scripts/test-wg-protect.sh

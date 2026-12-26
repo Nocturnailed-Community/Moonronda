@@ -139,3 +139,18 @@ Agar diperiksa berkala dan tampil di dashboard Hub, tambahkan ke `tools.json` di
 ```json
 { "web": ["contoh.com"] }
 ```
+
+## SSH, panel, dan database hanya lewat WireGuard
+
+Untuk server Linux dengan `wireguard-tools` dan `nftables`. Koneksi aplikasi di komputer Anda tidak diubah:
+hanya lalu lintas ke server itu yang masuk VPN. Siapkan dulu akses konsol dari penyedia VPS sebagai cadangan.
+
+1. Di komputer Anda, pasang aplikasi WireGuard, buat tunnel kosong, lalu salin kunci publiknya.
+2. Di server: `sudo sh wg-protect.sh setup <kunci-publik> <ip-publik-server>`, lalu impor konfigurasi yang
+   dicetak dan sambungkan.
+3. Masuk lewat `10.77.0.1`, lalu `sudo sh wg-protect.sh lock 22,5432` (port yang ingin ditutup dari internet).
+4. Buka sesi SSH baru ke `10.77.0.1`, jalankan `sudo sh wg-protect.sh confirm`.
+
+Tanpa konfirmasi, kunci batal sendiri dalam 5 menit. `unlock` melepasnya, `status` menampilkan keadaan.
+Port yang diterbitkan Docker ikut ditutup. Layanan yang hanya perlu diakses lokal tetap sebaiknya
+didengarkan di `127.0.0.1`.

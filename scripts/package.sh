@@ -13,7 +13,7 @@ for b in ronda rondad ronda-hub; do
     cp "target/$target/release/$b$exe" "dist/$name/"
 done
 cp -r packaging "dist/$name/"
-cp scripts/install.sh scripts/install.ps1 scripts/add-vps.sh "dist/$name/scripts/"
+cp scripts/install.sh scripts/install.ps1 scripts/add-vps.sh scripts/wg-protect.sh "dist/$name/scripts/"
 cp README.md CHANGELOG.md "dist/$name/"
 cp docs/hub.md "dist/$name/docs/"
 [ -f LICENSE ] && cp LICENSE "dist/$name/"

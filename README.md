@@ -35,6 +35,7 @@ npm run tauri build    # installer untuk OS yang sedang dipakai
 - Daemon `rondad` (systemd, Windows Service, launchd), penyimpanan SQLite berantai hash, CLI `ronda`
 - Moonronda Hub yang di-host sendiri: agen keluar-saja dengan mTLS dan dashboard web untuk banyak perangkat
 - Cek kerentanan paket Linux (OSV.dev dengan advisory distro, penanda CISA KEV)
+- `scripts/wg-protect.sh`: SSH, panel, dan database server hanya lewat WireGuard (lihat docs/hub.md)
 - Adapter Lynis dan OSV-Scanner (mati secara bawaan)
 
 Cara memakai Hub ada di [docs/hub.md](docs/hub.md).
