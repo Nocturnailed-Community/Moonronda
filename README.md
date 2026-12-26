@@ -14,6 +14,9 @@ Status: **v0.2**. Konsep lengkap ada di [docs/konsep.md](docs/konsep.md).
 Tauri + Vue, tampilan gelap dan terang: ringkasan, rincian tiap pemeriksaan, integritas, inventaris, dan riwayat.
 Selama terbuka, aplikasi meronda berkala dan membunyikan kentongan untuk temuan baru, iramanya berbeda
 tiap tingkat (kritis, tinggi, sedang, rendah). Bisa disenyapkan.
+**Asisten AI (opsional):** penyedia kompatibel OpenAI (bawaan `ai.nocturnailed.com`, juga OpenAI, Anthropic,
+Gemini, OpenCode, Ollama lokal, atau alamat sendiri). API key disimpan di brankas kredensial OS; data temuan
+ditampilkan dulu dan hanya dikirim saat Anda menekan Kirim.
 Aplikasi hanya membaca; perbaikan tetap dijalankan lewat `ronda fix`. Di Linux dibutuhkan WebKitGTK 4.1.
 
 ```sh

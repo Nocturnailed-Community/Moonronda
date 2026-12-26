@@ -1,6 +1,7 @@
 <script setup>
-import { computed, onMounted, onUnmounted, reactive, ref, watchEffect } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch, watchEffect } from 'vue'
 import { call, inApp } from './api.js'
+import { providers, settings } from './ai.js'
 import { dismiss, levels, muted, notify, toasts } from './notify.js'
 import banner from '../../../crates/ronda-hub/src/ronda.svg'
 
@@ -9,6 +10,7 @@ const pages = [
   ['integritas', 'Integritas', 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5'],
   ['inventaris', 'Inventaris', 'M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10'],
   ['event', 'Riwayat', 'M3 12h4l3-8 4 16 3-8h4'],
+  ['asisten', 'Asisten AI', 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z'],
   ['notifikasi', 'Notifikasi', 'M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0'],
 ]
 const page = ref('ringkasan')
@@ -130,7 +132,63 @@ const statusText = (f) =>
   ({ fail: `Gagal · ${label[f.severity]}`, pass: 'Lulus', unknown: 'Tidak diketahui', skipped: 'Dilewati' })[f.status]
 const time = (ts) => new Date(ts * 1000).toLocaleTimeString('id-ID')
 
+const keyInput = ref('')
+const hasKey = ref(false)
+const models = ref([])
+const aiError = ref('')
+const aiBusy = ref(false)
+const answer = ref('')
+const preview = ref('')
+
+const model = computed({
+  get: () => settings.models[settings.base] ?? '',
+  set: (v) => (settings.models[settings.base] = v.trim()),
+})
+
+async function guarded(work) {
+  aiBusy.value = true
+  aiError.value = ''
+  try {
+    await work()
+  } catch (e) {
+    aiError.value = String(e)
+  } finally {
+    aiBusy.value = false
+  }
+}
+const refreshKey = () => guarded(async () => (hasKey.value = !!(await call('ai_has_key', { base: settings.base }))))
+watch(
+  () => settings.base,
+  () => {
+    models.value = []
+    keyInput.value = ''
+    refreshKey()
+  },
+  { immediate: true },
+)
+const saveKey = () =>
+  guarded(async () => {
+    await call('ai_save_key', { base: settings.base, key: keyInput.value })
+    keyInput.value = ''
+    hasKey.value = true
+  })
+const deleteKey = () =>
+  guarded(async () => {
+    await call('ai_delete_key', { base: settings.base })
+    hasKey.value = false
+  })
+const loadModels = () => guarded(async () => (models.value = (await call('ai_models', { base: settings.base })) ?? []))
+const prepare = (id) => guarded(async () => (preview.value = await call('ai_preview', { id })))
+const explain = (id) => guarded(async () => (answer.value = await call('ai_explain', { base: settings.base, model: model.value, id })))
+async function copyQuestion() {
+  await navigator.clipboard.writeText(`Jelaskan temuan keamanan ini dan cara memperbaikinya dengan aman.\n\n${preview.value}`)
+  copied.value = 'tanya'
+}
+
 function show(f) {
+  answer.value = ''
+  preview.value = ''
+  aiError.value = ''
   selected.value = f.id
   page.value = 'detail'
 }
@@ -262,6 +320,21 @@ async function copy(f) {
           <div class="log"><p>{{ current.fix }}</p></div>
           <p class="dim">Moonronda Desktop tidak mengubah apa pun. Tinjau lalu jalankan <code>ronda fix {{ current.id }}</code> sebagai administrator.</p>
         </template>
+        <h2>Tanya asisten AI</h2>
+        <div v-if="!preview">
+          <button :disabled="aiBusy" @click="prepare(current.id)">{{ aiBusy ? 'Menyiapkan…' : 'Lihat data yang akan dikirim' }}</button>
+        </div>
+        <template v-else>
+          <div class="log"><p>{{ preview }}</p></div>
+          <p class="dim">Data di atas dikirim ke {{ settings.base }} hanya bila Anda menekan Kirim.</p>
+          <div class="actions">
+            <button class="solid" :disabled="aiBusy || !model" @click="explain(current.id)">{{ aiBusy ? 'Menunggu…' : 'Kirim' }}</button>
+            <button @click="copyQuestion">{{ copied === 'tanya' ? 'Tersalin' : 'Salin pertanyaan' }}</button>
+            <span v-if="!model" class="dim">Pilih model di menu Asisten AI.</span>
+          </div>
+        </template>
+        <p v-if="aiError" class="bad">{{ aiError }}</p>
+        <div v-if="answer" class="log answer"><p>{{ answer }}</p></div>
       </section>
       <section class="info">
         <dl>
@@ -292,6 +365,35 @@ async function copy(f) {
         <summary>{{ category }} <em>{{ items.length }}</em></summary>
         <table><tbody><tr v-for="(i, n) in items" :key="n"><td>{{ i.name }}</td><td class="dim">{{ i.version }}</td></tr></tbody></table>
       </details>
+    </section>
+
+    <section v-if="page === 'asisten'">
+      <header><h1>Asisten AI</h1></header>
+      <p class="dim">Opsional. Dipakai untuk menjelaskan temuan. API key disimpan di brankas kredensial sistem, bukan di berkas aplikasi.</p>
+      <div class="tile form">
+        <label for="penyedia">Penyedia</label>
+        <select id="penyedia" v-model="settings.base">
+          <option v-for="p in providers" :key="p.base" :value="p.base">{{ p.name }}</option>
+          <option v-if="!providers.some((p) => p.base === settings.base)" :value="settings.base">Kustom</option>
+        </select>
+        <label for="alamat">Alamat API (kompatibel OpenAI)</label>
+        <input id="alamat" :value="settings.base" spellcheck="false" @change="settings.base = $event.target.value.trim()" />
+        <label for="kunci">API key {{ hasKey ? '(tersimpan)' : '' }}</label>
+        <div class="actions">
+          <input id="kunci" v-model="keyInput" type="password" autocomplete="off" :placeholder="hasKey ? 'Isi untuk mengganti' : 'sk-…'" />
+          <button class="solid" :disabled="!keyInput || aiBusy" @click="saveKey">Simpan</button>
+          <button v-if="hasKey" :disabled="aiBusy" @click="deleteKey">Hapus</button>
+        </div>
+        <label for="model">Model</label>
+        <div class="actions">
+          <input id="model" v-model="model" list="daftar-model" placeholder="nama model" spellcheck="false" />
+          <datalist id="daftar-model"><option v-for="m in models" :key="m" :value="m" /></datalist>
+          <button :disabled="aiBusy" @click="loadModels">{{ aiBusy ? 'Memuat…' : 'Muat daftar model' }}</button>
+          <span v-if="models.length" class="dim">{{ models.length }} model</span>
+        </div>
+        <p v-if="aiError" class="bad">{{ aiError }}</p>
+      </div>
+      <p class="dim">Model gratis OpenCode hanya bisa dipakai di OpenCode. Gunakan tombol “Salin pertanyaan” pada temuan, lalu tempel di sana.</p>
     </section>
 
     <section v-if="page === 'notifikasi'">

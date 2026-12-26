@@ -21,5 +21,9 @@ export default {
     { category: 'port', name: 'tcp 0.0.0.0:445', version: '' },
     { category: 'mcp', name: 'budi: moonronda (.claude.json)', version: 'ronda' },
   ],
+  ai_has_key: false,
+  ai_models: ['contoh-model'],
+  ai_preview: 'Sistem: windows\nPemeriksaan: Tamper Protection aktif (defender-tamper)\nStatus: Fail\nBukti: contoh',
+  ai_explain: 'Contoh jawaban asisten.',
   events: [{ ts: now - 3600, kind: 'login_failed', source: 'eventlog', message: 'Gagal login budi dari 10.0.0.5', attack: 'T1110' }],
 }

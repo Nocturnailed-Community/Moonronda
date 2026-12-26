@@ -4,6 +4,8 @@
 // Tanpa jendela konsol di Windows pada build rilis.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod ai;
+
 use ronda_core::{Event, Finding, Item};
 use ronda_store::Store;
 use serde::Serialize;
@@ -77,11 +79,58 @@ async fn events() -> Result<Vec<Event>, String> {
     blocking(|| store()?.recent(200).map_err(|e| format!("{e:#}"))).await
 }
 
+#[tauri::command]
+async fn ai_has_key(base: String) -> Result<bool, String> {
+    blocking(move || ai::has_key(&base)).await
+}
+
+#[tauri::command]
+async fn ai_save_key(base: String, key: String) -> Result<(), String> {
+    blocking(move || ai::save_key(&base, &key)).await
+}
+
+#[tauri::command]
+async fn ai_delete_key(base: String) -> Result<(), String> {
+    blocking(move || ai::delete_key(&base)).await
+}
+
+#[tauri::command]
+async fn ai_models(base: String) -> Result<Vec<String>, String> {
+    blocking(move || ai::models(&base)).await
+}
+
+fn finding(id: &str) -> Result<ronda_core::Finding, String> {
+    ronda_checks::find(id)
+        .map(ronda_checks::run_check)
+        .ok_or_else(|| "pemeriksaan tidak dikenal".into())
+}
+
+#[tauri::command]
+async fn ai_preview(id: String) -> Result<String, String> {
+    blocking(move || Ok(ai::prompt(&finding(&id)?))).await
+}
+
+/// Teks disusun di sini dari hasil pemeriksaan, bukan diterima dari tampilan.
+#[tauri::command]
+async fn ai_explain(base: String, model: String, id: String) -> Result<String, String> {
+    blocking(move || ai::ask(&base, &model, &ai::prompt(&finding(&id)?))).await
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
         .invoke_handler(tauri::generate_handler![
-            overview, scan, integrity, inventory, events
+            overview,
+            scan,
+            integrity,
+            inventory,
+            events,
+            ai_has_key,
+            ai_save_key,
+            ai_delete_key,
+            ai_models,
+            ai_preview,
+            ai_explain
         ])
         .run(tauri::generate_context!())
         .expect("gagal menjalankan Moonronda");
