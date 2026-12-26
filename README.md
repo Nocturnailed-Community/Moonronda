@@ -43,7 +43,7 @@ Your data stays on your device or on your own Hub, with no telemetry. Moonronda 
 | **Secrets in code** | Finds private keys, cloud and API tokens, and hard-coded passwords; values are never shown in full. Works as a pre-commit hook or CI step | **Secrets in code**, `ronda secrets` |
 | **Project vulnerabilities** | Reads `Cargo.lock`, `package-lock.json`, and `requirements.txt` and asks OSV.dev about them, after you agree to send names and versions | **Vulnerabilities**, `ronda deps` |
 | **Web scan** | Passive OWASP-style checks of your own site | **Web scan**, `ronda web` |
-| **AI agents (MCP)** | A read-only server so agents such as Claude Code can read findings, inventory, and history | `ronda mcp` |
+| **AI agents (MCP)** | Agents such as Claude Code read findings, inventory, and history, and can propose a fix for you to approve | `ronda mcp`, `ronda proposals` |
 
 ### IT support and teams
 
@@ -282,13 +282,12 @@ On a Hub, `ronda-hub mcp` answers for all devices. It opens no network port; fro
 claude mcp add --transport stdio moonronda-hub -- ssh root@hub ronda-hub --data /var/lib/moonronda-hub mcp
 ```
 
-Data the agent reads is sent to its model provider and is not redacted yet. There is no tool to fix anything or run
-commands.
+Data the agent reads is sent to its model provider and is not redacted yet. No tool runs a fix or a command. `ronda mcp` can only record a
+proposal for a built-in fix; you review it with `ronda fix --proposed`, which shows the command and asks.
 
 ## Not there yet (roadmap)
 
-Vulnerabilities in Windows and macOS apps, proposed fixes with approval,
-eBPF/ETW/Endpoint Security, a per-application firewall.
+Vulnerabilities in Windows and macOS apps, eBPF/ETW/Endpoint Security, a per-application firewall.
 
 ## License
 
