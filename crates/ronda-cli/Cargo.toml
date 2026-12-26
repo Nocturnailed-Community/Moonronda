@@ -9,6 +9,7 @@ anyhow.workspace = true
 clap.workspace = true
 serde_json.workspace = true
 ronda-core.workspace = true
+ronda-agent.workspace = true
 ronda-store.workspace = true
 ronda-ipc.workspace = true
 ronda-checks.workspace = true

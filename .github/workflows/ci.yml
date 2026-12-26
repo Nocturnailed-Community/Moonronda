@@ -41,6 +41,14 @@ jobs:
           & "$env:ProgramFiles\Moonronda\ronda.exe" scan
           .\scripts\install.ps1 -Uninstall
 
+  hub:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: cargo build --release
+      - name: Hub, agen systemd, Lynis, dan OSV-Scanner
+        run: sudo ./scripts/e2e-hub.sh
+
   fedora:
     runs-on: ubuntu-latest
     container: fedora:latest

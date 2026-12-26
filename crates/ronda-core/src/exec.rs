@@ -42,8 +42,14 @@ pub fn resolve(program: &str) -> Option<PathBuf> {
 pub fn run(program: &str, args: &[&str], timeout: Duration) -> Result<Output, String> {
     let path = resolve(program).ok_or_else(|| format!("{program} tidak ditemukan"))?;
     let mut cmd = Command::new(path);
-    cmd.args(args)
-        .stdin(Stdio::null())
+    cmd.args(args);
+    run_command(cmd, program, timeout)
+}
+
+/// Jalankan perintah yang sudah disiapkan, dengan lingkungan bersih dan batas waktu.
+/// Pemanggil bertanggung jawab memastikan lokasi programnya tepercaya.
+pub fn run_command(mut cmd: Command, program: &str, timeout: Duration) -> Result<Output, String> {
+    cmd.stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     // Keluaran berbahasa Inggris supaya bisa diurai.

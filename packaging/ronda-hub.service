@@ -1,0 +1,21 @@
+[Unit]
+Description=Moonronda Hub
+After=network-online.target
+Wants=network-online.target
+
+# Persiapan data dan pengguna ronda-hub ada di docs/hub.md.
+[Service]
+User=ronda-hub
+ExecStart=/usr/local/bin/ronda-hub --data /var/lib/moonronda-hub serve
+Restart=on-failure
+RestartSec=10
+StateDirectory=moonronda-hub
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

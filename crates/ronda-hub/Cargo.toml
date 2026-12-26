@@ -1,0 +1,28 @@
+[package]
+name = "ronda-hub"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+base64.workspace = true
+clap.workspace = true
+getrandom.workspace = true
+httparse.workspace = true
+rcgen.workspace = true
+rusqlite.workspace = true
+rustls.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+time.workspace = true
+ureq.workspace = true
+ronda-core.workspace = true
+ronda-agent.workspace = true
+
+[[bin]]
+name = "ronda-hub"
+path = "src/main.rs"
+
+[dev-dependencies]
+ronda-store.workspace = true
