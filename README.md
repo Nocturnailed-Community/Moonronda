@@ -113,9 +113,20 @@ Daemon hanya melayani root/Administrator (dan pengguna yang menjalankannya).
 | `ronda-cli` | biner `ronda` |
 | `ronda-hub` | biner `ronda-hub`: penerima laporan, cek kerentanan, dashboard |
 
+## Agen AI (MCP)
+
+`ronda mcp` adalah server MCP lokal hanya-baca (temuan, inventaris, riwayat perangkat ini). Contoh di Claude Code:
+
+```sh
+claude mcp add --transport stdio moonronda -- ronda mcp
+```
+
+Data yang dibaca agen ikut terkirim ke penyedia model yang dipakainya, dan belum disamarkan. Tidak ada tool untuk
+memperbaiki atau menjalankan perintah.
+
 ## Belum ada (roadmap)
 
-Kerentanan Windows dan macOS (MSRC, Apple), server MCP, blocklist DNS, notifikasi,
+Kerentanan Windows dan macOS (MSRC, Apple), MCP lewat Hub, blocklist DNS, notifikasi,
 usulan perbaikan dan persetujuan, GUI Tauri, eBPF/ETW/Endpoint Security, firewall per aplikasi.
 
 ## Lisensi

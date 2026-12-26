@@ -1,3 +1,5 @@
+mod mcp;
+
 use anyhow::{bail, Context, Result};
 use clap::{Parser, Subcommand, ValueEnum};
 use ronda_core::{Event, Finding, Item, Severity, Status};
@@ -67,6 +69,8 @@ enum Cmd {
     },
     /// Jalankan alat tambahan (Lynis, OSV-Scanner) yang diaktifkan di tools.json.
     Tools,
+    /// Server MCP (stdio) hanya-baca untuk agen AI.
+    Mcp,
     /// Periksa keutuhan rantai hash.
     Verify,
     /// Tanya daemon rondad.
@@ -156,6 +160,11 @@ fn main() -> Result<()> {
                 bail!(failed.join("; "));
             }
         }
+        Cmd::Mcp => mcp::serve(
+            std::io::stdin().lock(),
+            std::io::stdout().lock(),
+            &mcp::Device,
+        )?,
         Cmd::Verify => match store()?.verify()? {
             Ok(n) => println!("Rantai utuh: {n} event."),
             Err(at) => bail!("rantai rusak mulai event ke-{at}"),
