@@ -101,7 +101,7 @@ versions** to [OSV.dev](https://osv.dev). Exit code 1 if something is vulnerable
 ### Sites and AI agents
 
 ```sh
-ronda web staging.example.com     # headers, HTTPS, cookies, exposed files (passive, not a pentest)
+ronda web staging.example.com --ssh root@vps   # passive, not a pentest; --ssh proves it is yours
 claude mcp add --transport stdio moonronda -- ronda mcp
 ```
 

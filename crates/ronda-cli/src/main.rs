@@ -77,6 +77,10 @@ enum Cmd {
         /// Domain, IP (optionally with port), or full address. Only sites you are authorized to test.
         #[arg(required = true)]
         urls: Vec<String>,
+        /// SSH login of the server behind the addresses (user@host[:port]), to prove it is yours.
+        /// Not needed for this computer.
+        #[arg(long)]
+        ssh: Option<String>,
     },
     /// Run the extra tools (Lynis, OSV-Scanner) enabled in tools.json.
     Tools,
@@ -239,11 +243,13 @@ fn main() -> Result<()> {
         }
         Cmd::Events { limit } => print_events(&store()?.recent(limit)?, json)?,
         Cmd::Agent { action } => agent(action)?,
-        Cmd::Web { urls } => {
+        Cmd::Web { urls, ssh } => {
             let mut findings = Vec::new();
             let mut failed = Vec::new();
             for url in urls {
-                match ronda_checks::webscan::scan(&url) {
+                let scanned = ronda_checks::ownership::verify(&url, ssh.as_deref())
+                    .and_then(|()| ronda_checks::webscan::scan(&url));
+                match scanned {
                     Ok(f) => findings.extend(f),
                     Err(e) => failed.push(format!("{}: {}", clean(&url), clean(&e))),
                 }

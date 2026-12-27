@@ -1,5 +1,11 @@
 # Release notes
 
+## Unreleased
+
+- **Ownership check before scanning:** web scans and the desktop port check only run against this computer or a server
+  you can log in to over SSH (`ronda web --ssh user@host`, `web_ssh` in `tools.json`). Existing `tools.json` web
+  entries for other machines need `web_ssh`.
+
 ## 0.3.0
 
 - **Windows and macOS vulnerabilities** on the Hub: Windows builds against Microsoft's Security Update Guide, macOS

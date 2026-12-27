@@ -11,7 +11,7 @@ const kinds = {
   vps: { name: 'VPS', ssh: true },
   cloud: { name: 'Cloud (VM)', ssh: true, tip: 'Also check the security group or firewall in your cloud provider panel.' },
   fisik: { name: 'Physical / on-premises server', ssh: true, tip: 'Also check the router or office firewall rules.' },
-  kelola: { name: 'Managed service (no SSH)', ssh: false, tip: 'Can only be checked from outside: port check and web scan. No agent can be installed.' },
+  kelola: { name: 'Managed service (no SSH)', ssh: false, tip: 'Without SSH, ownership cannot be proven, so it is not scanned.' },
 }
 // Entri lama belum punya jenis.
 const kindOf = (s) => kinds[s.kind] ?? kinds.vps
@@ -38,11 +38,12 @@ function add() {
   host.value = ''
 }
 
-async function check(h) {
+async function check(s) {
+  const h = s.host
   busy[h] = true
   error.value = ''
   try {
-    ports[h] = (await call('port_check', { host: h })) ?? []
+    ports[h] = (await call('port_check', { host: h, ssh: sshOf(s) })) ?? []
   } catch (e) {
     error.value = String(e)
   } finally {
@@ -56,6 +57,8 @@ async function copy(key, text) {
 }
 const install = (s) => `sh scripts/add-vps.sh <linux-package.tar.gz> <hub-data-dir> ${s.login}@${s.host}`
 const lock = 'sudo sh wg-protect.sh lock 22,5432'
+// Login SSH menjadi bukti kepemilikan sebelum server diperiksa.
+const sshOf = (s) => (s.login ? `${s.login}@${s.host}` : '')
 const open = (h) => (ports[h] ?? []).filter((p) => p.open)
 </script>
 
@@ -73,7 +76,7 @@ const open = (h) => (ports[h] ?? []).filter((p) => p.open)
         <button :disabled="!host.trim()">Add</button>
       </form>
       <label class="check actions"><input v-model="authorized" type="checkbox" /> I am authorized to test these servers</label>
-      <p class="dim">The list is stored on this computer. The app does not open SSH and keeps no passwords or keys.</p>
+      <p class="dim">Before a port check or web scan, the app logs in over SSH with your key or SSH agent to confirm the address is yours. Log in once in a terminal to accept the host key. No passwords or keys are stored.</p>
     </div>
     <p v-if="error" class="bad">{{ error }}</p>
     <p v-if="!servers.length" class="note">No servers yet.</p>
@@ -81,8 +84,8 @@ const open = (h) => (ports[h] ?? []).filter((p) => p.open)
     <div v-for="(s, i) in servers" :key="s.host" class="tile">
       <label>{{ kindOf(s).name }} · {{ s.login ? `${s.login}@` : '' }}{{ s.host }}</label>
       <div>
-        <button class="solid" :disabled="!authorized || busy[s.host]" @click="check(s.host)">{{ busy[s.host] ? 'Checking…' : 'Check ports' }}</button>
-        <button @click="emit('web', s.host)">Web scan</button>
+        <button class="solid" :disabled="!authorized || !kindOf(s).ssh || busy[s.host]" @click="check(s)">{{ busy[s.host] ? 'Verifying and checking…' : 'Check ports' }}</button>
+        <button v-if="kindOf(s).ssh" @click="emit('web', s.host, sshOf(s))">Web scan</button>
         <button v-if="kindOf(s).ssh" @click="copy('pasang' + s.host, install(s))">{{ copied === 'pasang' + s.host ? 'Copied' : 'Copy install command' }}</button>
         <button v-if="kindOf(s).ssh" @click="copy('kunci' + s.host, lock)">{{ copied === 'kunci' + s.host ? 'Copied' : 'Copy WireGuard command' }}</button>
         <button @click="servers.splice(i, 1)">Remove</button>

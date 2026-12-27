@@ -147,7 +147,7 @@ to the hosts file.
 ```sh
 ronda secrets                    # hard-coded keys, tokens, and passwords here (exit 1 if any)
 ronda deps ../api                # vulnerable dependencies per OSV.dev (names and versions are sent)
-ronda web staging.example.com    # headers, HTTPS, cookies, exposed files on your own site (OWASP)
+ronda web staging.example.com --ssh root@vps   # passive OWASP checks, after proving the site is yours
 ronda tools                      # optional tools you enabled (Lynis, OSV-Scanner)
 claude mcp add --transport stdio moonronda -- ronda mcp   # let an AI agent read findings
 ```
@@ -208,8 +208,13 @@ WireGuard. This script has not been tested on a real VPS. See [docs/hub.md](docs
 ## Web scan (OWASP)
 
 ```sh
-ronda web example.com 203.0.113.10:8080
+ronda web example.com 203.0.113.10:8080 --ssh root@203.0.113.10
 ```
+
+Before scanning, Moonronda proves the target is yours: every IP address of the domain must belong to this computer, or to
+the server you log in to with `--ssh` (your SSH key or agent; log in once first to accept the host key). Otherwise nothing
+is sent to the target. A domain behind a CDN or load balancer cannot be proven this way; scan the server's own address.
+The desktop app asks for the same login, also before a port check.
 
 Checks HTTPS, HSTS, CSP and other headers, cookies, CORS, server version, directory listing, and exposed files
 (`.env`, `.git`, `server-status`, `phpinfo`). Also in the desktop app, **Web scan** menu.

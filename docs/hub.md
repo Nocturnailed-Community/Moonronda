@@ -148,8 +148,12 @@ Tiap VPS dipasang lewat SSH Anda sendiri, didaftarkan ke Hub, lalu berkas pendaf
 ## Scan web (OWASP)
 
 ```sh
-ronda web contoh.com 203.0.113.10:8080
+ronda web contoh.com 203.0.113.10:8080 --ssh root@203.0.113.10
 ```
+
+Sebelum memindai, kepemilikan dibuktikan: semua alamat IP sasaran harus milik komputer ini, atau milik server
+yang dimasuki lewat `--ssh` (kunci atau agen SSH; masuk sekali dulu untuk menerima host key). Bila tidak, tidak ada
+yang dikirim ke sasaran. Domain di belakang CDN atau load balancer tidak bisa dibuktikan dengan cara ini.
 
 Hanya beberapa permintaan GET: paksaan HTTPS, HSTS, CSP dan header lain, cookie, CORS, versi server, daftar
 direktori, serta berkas terbuka (`.env`, `.git`, `server-status`, `phpinfo`). Ini sebagian kecil OWASP Top 10,
@@ -159,8 +163,11 @@ atau yang Anda berwenang memeriksanya.
 Agar diperiksa berkala dan tampil di dashboard Hub, tambahkan ke `tools.json` di salah satu perangkat:
 
 ```json
-{ "web": ["contoh.com"] }
+{ "web": ["contoh.com"], "web_ssh": "root@203.0.113.10" }
 ```
+
+`web_ssh` tidak perlu bila situsnya ada di perangkat itu sendiri dengan IP publik terpasang di antarmukanya.
+Kunci SSH-nya harus tersedia bagi akun yang menjalankan `rondad` (root atau SYSTEM).
 
 ## SSH, panel, dan database hanya lewat WireGuard
 

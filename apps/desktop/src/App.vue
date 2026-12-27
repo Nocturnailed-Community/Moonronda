@@ -161,10 +161,12 @@ const time = (ts) => new Date(ts * 1000).toLocaleTimeString('en-US')
 
 const target = ref('')
 const authorized = ref(false)
+const serverSsh = ref('')
 const web = ref(null)
 const webBusy = ref(false)
 const webError = ref('')
-function webFor(host) {
+function webFor(host, ssh) {
+  serverSsh.value = ssh
   target.value = host.includes(':') ? `[${host}]` : host
   authorized.value = false
   web.value = null
@@ -176,7 +178,7 @@ async function scanWeb() {
   webError.value = ''
   web.value = null
   try {
-    const found = (await call('web_scan', { target: target.value.trim() })) ?? []
+    const found = (await call('web_scan', { target: target.value.trim(), ssh: serverSsh.value.trim() })) ?? []
     web.value = found.sort((a, b) => order[a.status] - order[b.status] || rank[b.severity] - rank[a.severity])
   } catch (e) {
     webError.value = String(e)
@@ -433,8 +435,11 @@ async function copy(f) {
         <label for="sasaran">Domain or IP</label>
         <div class="actions">
           <input id="sasaran" v-model="target" placeholder="example.com or 203.0.113.10:8080" spellcheck="false" />
-          <button class="solid" :disabled="!authorized || !target.trim() || webBusy">{{ webBusy ? 'Scanning…' : 'Scan' }}</button>
+          <button class="solid" :disabled="!authorized || !target.trim() || webBusy">{{ webBusy ? 'Verifying and scanning…' : 'Scan' }}</button>
         </div>
+        <label for="bukti">SSH login of its server</label>
+        <input id="bukti" v-model="serverSsh" placeholder="user@203.0.113.10" spellcheck="false" />
+        <p class="dim">Proves the site is yours: every address of the domain or IP must belong to that server. Uses your SSH key or agent. Not needed for this computer.</p>
         <label class="actions check"><input v-model="authorized" type="checkbox" />I own this site or am authorized to test it</label>
       </form>
       <p v-if="webError" class="bad">{{ webError }}</p>

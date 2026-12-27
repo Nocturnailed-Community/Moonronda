@@ -8,7 +8,7 @@ mod ai;
 mod kirim;
 mod vps;
 
-use ronda_checks::{deps, secrets, support};
+use ronda_checks::{deps, ownership, secrets, support};
 use ronda_core::{Event, Finding, Item};
 use ronda_store::Store;
 use serde::Serialize;
@@ -102,10 +102,14 @@ async fn ai_models(base: String) -> Result<Vec<String>, String> {
     blocking(move || ai::models(&base)).await
 }
 
-/// Hanya permintaan GET ringan ke alamat yang diketik pengguna.
+/// Hanya permintaan GET ringan, setelah sasaran terbukti milik pengguna.
 #[tauri::command]
-async fn web_scan(target: String) -> Result<Vec<Finding>, String> {
-    blocking(move || ronda_checks::webscan::scan(&target)).await
+async fn web_scan(target: String, ssh: Option<String>) -> Result<Vec<Finding>, String> {
+    blocking(move || {
+        ownership::verify(&target, ssh.as_deref())?;
+        ronda_checks::webscan::scan(&target)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -120,8 +124,12 @@ async fn deps_check(dir: String) -> Result<deps::Report, String> {
 }
 
 #[tauri::command]
-async fn port_check(host: String) -> Result<Vec<vps::Port>, String> {
-    blocking(move || vps::check(&host)).await
+async fn port_check(host: String, ssh: Option<String>) -> Result<Vec<vps::Port>, String> {
+    blocking(move || {
+        ownership::verify(&host, ssh.as_deref())?;
+        vps::check(&host)
+    })
+    .await
 }
 
 /// Hanya membaca; nilai rahasia tidak dikirim utuh ke tampilan.
