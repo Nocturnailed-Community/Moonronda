@@ -15,6 +15,8 @@ pub struct Config {
     pub osv_scanner: Option<OsvScanner>,
     /// Alamat situs milik sendiri yang diperiksa secara pasif.
     pub web: Vec<String>,
+    /// `user@host` server situs itu, bila bukan komputer ini. Dipakai sebagai bukti kepemilikan.
+    pub web_ssh: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -260,10 +262,12 @@ pub fn run(data_dir: &Path) -> ToolResults {
                 // Hasil lulus tidak dikirim; yang gagal diperiksa tercatat sebagai galat.
                 record(
                     &format!("web {url}"),
-                    crate::webscan::scan(url).map(|mut f| {
-                        f.retain(|f| f.status == Status::Fail);
-                        f
-                    }),
+                    crate::ownership::verify(url, c.web_ssh.as_deref())
+                        .and_then(|()| crate::webscan::scan(url))
+                        .map(|mut f| {
+                            f.retain(|f| f.status == Status::Fail);
+                            f
+                        }),
                 );
             }
         }

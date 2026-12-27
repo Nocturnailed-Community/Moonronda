@@ -5,6 +5,7 @@ pub mod blocklist;
 pub mod deps;
 mod linux;
 mod macos;
+pub mod ownership;
 pub mod secrets;
 pub mod support;
 pub mod tools;
