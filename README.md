@@ -179,6 +179,14 @@ Fill in one channel or all of them:
 }
 ```
 
+To send email through [Resend](https://resend.com/docs/send-with-smtp), use your API key as the SMTP password and a sender
+on a domain you verified there:
+
+```json
+"email": { "server": "smtp.resend.com", "port": 465, "user": "resend",
+           "password": "<Resend API key>", "from": "ronda@yourdomain.com", "to": "it@example.com" }
+```
+
 When `rondad` is running, new findings and incidents are sent automatically. In the desktop app, use the
 **Notifications** menu. Finding titles and the computer name are sent to the services you choose. `alerts.json` holds
 secrets: do not share it.
