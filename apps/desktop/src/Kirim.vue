@@ -65,6 +65,7 @@ const on = (ok) => (ok ? 'on' : 'not set')
       <input v-model="form.email.user" autocomplete="off" aria-label="SMTP user" placeholder="User" />
       <input v-model="form.email.password" type="password" autocomplete="new-password" aria-label="SMTP password" placeholder="App password" />
       <input v-model="form.email.from" aria-label="Sender" placeholder="Sender (empty: same as user)" />
+      <p class="dim">Resend: server smtp.resend.com, user resend, your API key as the password, and a sender on your verified domain.</p>
       <input v-model="form.email.to" aria-label="Recipients" placeholder="Recipients, comma separated" />
     </div>
     <div class="actions">

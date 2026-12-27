@@ -27,7 +27,7 @@ pub struct Telegram {
 #[serde(default)]
 pub struct Email {
     pub server: String,
-    /// 465 memakai TLS langsung, port lain STARTTLS. 0 berarti 587.
+    /// 465 dan 2465 memakai TLS langsung, port lain STARTTLS. 0 berarti 587.
     pub port: u16,
     pub user: String,
     pub password: String,
@@ -206,6 +206,10 @@ fn mailbox(address: &str) -> Result<Mailbox, String> {
 
 fn email(e: &Email, text: &str) -> Result<(), String> {
     let from = if e.from.is_empty() { &e.user } else { &e.from };
+    // Pengguna SMTP tidak selalu alamat; di Resend namanya "resend".
+    if !from.contains('@') {
+        return Err("set the sender (from) to an email address".into());
+    }
     let mut message = Message::builder()
         .from(mailbox(from)?)
         .subject("Moonronda alert")
@@ -219,7 +223,7 @@ fn email(e: &Email, text: &str) -> Result<(), String> {
     // Tanpa TLS hanya untuk relay di komputer sendiri.
     let builder = if is_local(&e.server) {
         SmtpTransport::builder_dangerous(&e.server)
-    } else if port == 465 {
+    } else if matches!(port, 465 | 2465) {
         SmtpTransport::relay(&e.server).map_err(|e| e.to_string())?
     } else {
         SmtpTransport::starttls_relay(&e.server).map_err(|e| e.to_string())?
@@ -415,6 +419,17 @@ mod tests {
         let seen = server.join().unwrap();
         assert!(seen.contains("RCPT TO:<admin@contoh.com>"));
         assert!(seen.contains("Subject: Moonronda alert"));
+    }
+
+    #[test]
+    fn email_needs_a_sender_address() {
+        let e = Email {
+            server: "smtp.resend.com".into(),
+            user: "resend".into(),
+            to: "it@contoh.com".into(),
+            ..Email::default()
+        };
+        assert!(email(&e, "halo").unwrap_err().contains("sender"));
     }
 
     #[test]

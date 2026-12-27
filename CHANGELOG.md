@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Email with Resend:** documented setup through Resend SMTP, port 2465 now uses TLS directly, and a clear message when
+  the sender address is missing.
 - **Ownership check before scanning:** web scans and the desktop port check only run against this computer or a server
   you can log in to over SSH (`ronda web --ssh user@host`, `web_ssh` in `tools.json`). Existing `tools.json` web
   entries for other machines need `web_ssh`.
