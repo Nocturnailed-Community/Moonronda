@@ -10,6 +10,10 @@ use std::time::Duration;
 pub const DEFAULT_SOURCE: &str =
     "https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-hosts.txt";
 
+/// Ad and tracking servers, Peter Lowe's list. Small enough not to slow name lookups.
+pub const AD_SOURCE: &str =
+    "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext";
+
 const BEGIN: &str = "# >>> moonronda blocklist >>>";
 const END: &str = "# <<< moonronda blocklist <<<";
 /// A very large hosts file slows down name lookups.
@@ -85,6 +89,13 @@ pub fn fetch(source: &str) -> Result<BTreeSet<String>, String> {
         n if n > MAX_DOMAINS => Err(format!("the list is too large ({n} names)")),
         _ => Ok(domains),
     }
+}
+
+/// `source` plus the ad list.
+pub fn fetch_with_ads(source: &str) -> Result<BTreeSet<String>, String> {
+    let mut domains = fetch(source)?;
+    domains.extend(fetch(AD_SOURCE)?);
+    Ok(domains)
 }
 
 /// The hosts file without our section, and the names that section blocked.

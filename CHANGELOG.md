@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Ad blocking:** `ronda dns block --ads`, and a switch in the new desktop **Network** menu (asks for administrator
+  approval on Windows).
+- **VPN:** the **Network** menu lists your Windows VPN profiles and connects or disconnects them through the Windows
+  dialog. If an L2TP server behind NAT fails with error 809, ask your administrator about the
+  `AssumeUDPEncapsulationContextOnSendRule` setting.
 - **Email with Resend:** documented setup through Resend SMTP, port 2465 now uses TLS directly, and a clear message when
   the sender address is missing.
 - **Ownership check before scanning:** web scans and the desktop port check only run against this computer or a server
