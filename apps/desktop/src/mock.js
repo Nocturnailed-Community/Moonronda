@@ -21,6 +21,11 @@ export default {
     { category: 'port', name: 'tcp 0.0.0.0:445', version: '' },
     { category: 'mcp', name: 'budi: moonronda (.claude.json)', version: 'ronda' },
   ],
+  network_state: {
+    blocked: 0,
+    windows: true,
+    vpns: [{ Name: 'Office VPN', TunnelType: 'L2tp', ConnectionStatus: 'Disconnected', SplitTunneling: false }],
+  },
   web_scan: [
     finding('web:csp:example.com', '[A05] Content-Security-Policy is set — example.com', 'medium', 'fail'),
     finding('web:https:example.com', '[A02] Traffic is forced to HTTPS — example.com', 'high', 'pass'),

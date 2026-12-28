@@ -1,10 +1,11 @@
-//! Aplikasi desktop Moonronda. Berjalan dengan hak pengguna biasa dan hanya membaca:
-//! tidak ada perintah untuk menjalankan perbaikan atau apa pun yang dikirim dari tampilan.
+//! Aplikasi desktop Moonronda. Berjalan dengan hak pengguna biasa dan tidak menjalankan perbaikan
+//! temuan. Yang bisa diubah hanya atas klik pengguna: blokir iklan (lewat UAC) dan sambungan VPN.
 
 // Tanpa jendela konsol di Windows pada build rilis.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod ai;
+mod jaringan;
 mod kirim;
 mod vps;
 
@@ -168,6 +169,26 @@ async fn notify_send(items: Vec<kirim::Alert>) -> Result<(), String> {
     blocking(move || kirim::forward(items)).await
 }
 
+#[tauri::command]
+async fn network_state() -> Result<jaringan::State, String> {
+    blocking(jaringan::state).await
+}
+
+#[tauri::command]
+async fn ad_blocking(on: bool) -> Result<(), String> {
+    blocking(move || jaringan::set_blocking(on)).await
+}
+
+#[tauri::command]
+async fn vpn_connect(name: String) -> Result<(), String> {
+    blocking(move || jaringan::connect(&name)).await
+}
+
+#[tauri::command]
+async fn vpn_disconnect(name: String) -> Result<(), String> {
+    blocking(move || jaringan::disconnect(&name)).await
+}
+
 fn finding(id: &str) -> Result<ronda_core::Finding, String> {
     ronda_checks::find(id)
         .map(ronda_checks::run_check)
@@ -186,6 +207,13 @@ async fn ai_explain(base: String, model: String, id: String) -> Result<String, S
 }
 
 fn main() {
+    // Dipanggil oleh aplikasi ini sendiri lewat UAC; tidak membuka jendela.
+    if let Some(code) = std::env::args()
+        .nth(1)
+        .and_then(|a| jaringan::run_elevated(&a))
+    {
+        std::process::exit(code);
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
         .invoke_handler(tauri::generate_handler![
@@ -210,7 +238,11 @@ fn main() {
             notify_save,
             notify_clear,
             notify_test,
-            notify_send
+            notify_send,
+            network_state,
+            ad_blocking,
+            vpn_connect,
+            vpn_disconnect
         ])
         .run(tauri::generate_context!())
         .expect("failed to run Moonronda");

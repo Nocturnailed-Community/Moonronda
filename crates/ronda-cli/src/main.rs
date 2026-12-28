@@ -131,6 +131,9 @@ enum DnsCmd {
         /// An https:// address or a file, in hosts or one-name-per-line format.
         #[arg(long, default_value = ronda_checks::blocklist::DEFAULT_SOURCE)]
         source: String,
+        /// Also block ad and tracking servers.
+        #[arg(long)]
+        ads: bool,
         /// Names to keep reachable even if the list has them.
         #[arg(long)]
         allow: Vec<String>,
@@ -341,14 +344,25 @@ fn dns(action: DnsCmd) -> Result<()> {
             let n = blocklist::blocked(&path).map_err(anyhow::Error::msg)?;
             println!("{n} names blocked in {}.", path.display());
         }
-        DnsCmd::Block { source, allow, yes } => {
-            let mut domains = blocklist::fetch(&source).map_err(anyhow::Error::msg)?;
+        DnsCmd::Block {
+            source,
+            ads,
+            allow,
+            yes,
+        } => {
+            let fetched = if ads {
+                blocklist::fetch_with_ads(&source)
+            } else {
+                blocklist::fetch(&source)
+            };
+            let mut domains = fetched.map_err(anyhow::Error::msg)?;
             for name in allow {
                 domains.remove(&name.to_ascii_lowercase());
             }
             println!(
-                "{} names from {source} will be blocked in {}.",
+                "{} names from {source}{} will be blocked in {}.",
                 domains.len(),
+                if ads { " and the ad list" } else { "" },
                 path.display()
             );
             if !yes && !confirm()? {

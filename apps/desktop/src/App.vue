@@ -9,6 +9,7 @@ import Osv from './Osv.vue'
 import Panduan from './Panduan.vue'
 import Rahasia from './Rahasia.vue'
 import Vps from './Vps.vue'
+import Jaringan from './Jaringan.vue'
 import banner from '../../../crates/ronda-hub/src/ronda.svg'
 
 const pages = [
@@ -16,6 +17,7 @@ const pages = [
   ['integritas', 'Integrity', 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5'],
   ['inventaris', 'Inventory', 'M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10'],
   ['event', 'History', 'M3 12h4l3-8 4 16 3-8h4'],
+  ['jaringan', 'Network', 'M4 7h16M4 12h16M4 17h16M8 5v4M16 10v4M10 15v4'],
   ['web', 'Web scan', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'],
   ['osv', 'Vulnerabilities', 'M12 9v4M12 17h0M10.3 4l-8 14a2 2 0 0 0 1.7 3h16a2 2 0 0 0 1.7-3l-8-14a2 2 0 0 0-3.4 0z'],
   ['vps', 'Server', 'M4 4h16v6H4zM4 14h16v6H4zM7 7h0M7 17h0'],
@@ -422,6 +424,7 @@ async function copy(f) {
       </details>
     </section>
 
+    <Jaringan v-if="page === 'jaringan'" />
     <Osv v-if="page === 'osv'" />
     <Rahasia v-if="page === 'rahasia'" />
     <Bantuan v-if="page === 'bantuan'" />

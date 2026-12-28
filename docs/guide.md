@@ -101,6 +101,7 @@ versions** to [OSV.dev](https://osv.dev). Exit code 1 if something is vulnerable
 ### Sites and AI agents
 
 ```sh
+ronda dns block --ads             # block ad and malware domains (admin/root); 'ronda dns unblock' undoes it
 ronda web staging.example.com --ssh root@vps   # passive, not a pentest; --ssh proves it is yours
 claude mcp add --transport stdio moonronda -- ronda mcp
 ```
