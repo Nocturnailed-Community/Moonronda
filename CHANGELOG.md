@@ -1,6 +1,6 @@
 # Release notes
 
-## Unreleased
+## 0.4.0
 
 - **Ad blocking:** `ronda dns block --ads`, and a switch in the new desktop **Network** menu (asks for administrator
   approval on Windows).
