@@ -1,6 +1,6 @@
 # Release notes
 
-## Unreleased
+## 0.5.0
 
 - **Password login for the ownership check:** besides SSH keys, the desktop app accepts the server password (not stored),
   and `ronda web` reads `RONDA_SSH_PASSWORD`. Scheduled scans still need a key.
