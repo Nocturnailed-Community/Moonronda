@@ -74,7 +74,7 @@ The desktop app only reads; fixes still run through `ronda fix`.
 ## Download
 
 Get it from the [Releases](https://github.com/Nocturnailed-Community/Moonronda/releases) page and compare against
-`SHA256SUMS`. v0.4.0 is a pre-release. Nothing is **signed** yet, so your system will warn you.
+`SHA256SUMS`. v0.5.0 is a pre-release. Nothing is **signed** yet, so your system will warn you.
 
 | Desktop app | File | When warned |
 | --- | --- | --- |

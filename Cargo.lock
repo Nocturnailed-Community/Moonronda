@@ -1026,7 +1026,7 @@ dependencies = [
 
 [[package]]
 name = "ronda-agent"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "ronda-core",
@@ -1041,7 +1041,7 @@ dependencies = [
 
 [[package]]
 name = "ronda-checks"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "lettre",
  "ronda-core",
@@ -1052,7 +1052,7 @@ dependencies = [
 
 [[package]]
 name = "ronda-cli"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "anstream",
  "anstyle",
@@ -1070,7 +1070,7 @@ dependencies = [
 
 [[package]]
 name = "ronda-core"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "serde",
@@ -1080,7 +1080,7 @@ dependencies = [
 
 [[package]]
 name = "ronda-daemon"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "notify",
@@ -1098,7 +1098,7 @@ dependencies = [
 
 [[package]]
 name = "ronda-hub"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -1119,7 +1119,7 @@ dependencies = [
 
 [[package]]
 name = "ronda-ipc"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "libc",
@@ -1131,7 +1131,7 @@ dependencies = [
 
 [[package]]
 name = "ronda-linux"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "ronda-core",
@@ -1140,7 +1140,7 @@ dependencies = [
 
 [[package]]
 name = "ronda-macos"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "ronda-core",
@@ -1149,7 +1149,7 @@ dependencies = [
 
 [[package]]
 name = "ronda-store"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "ronda-core",
@@ -1160,7 +1160,7 @@ dependencies = [
 
 [[package]]
 name = "ronda-windows"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "ronda-core",

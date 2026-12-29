@@ -5,7 +5,7 @@ const finding = (id, title, severity, status, fix = null) => ({
 const now = Math.floor(Date.now() / 1000)
 
 export default {
-  overview: { elevated: false, daemon: null, os: 'windows', version: '0.4.0' },
+  overview: { elevated: false, daemon: null, os: 'windows', version: '0.5.0' },
   scan: [
     finding('defender-tamper', 'Tamper Protection is on', 'high', 'fail'),
     finding('autorun', 'AutoRun is off for all drives', 'medium', 'fail', "Set-ItemProperty ... -Value 255"),
