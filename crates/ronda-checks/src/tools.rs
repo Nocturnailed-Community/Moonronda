@@ -262,7 +262,7 @@ pub fn run(data_dir: &Path) -> ToolResults {
                 // Hasil lulus tidak dikirim; yang gagal diperiksa tercatat sebagai galat.
                 record(
                     &format!("web {url}"),
-                    crate::ownership::verify(url, c.web_ssh.as_deref())
+                    crate::ownership::verify(url, c.web_ssh.as_deref(), None)
                         .and_then(|()| crate::webscan::scan(url))
                         .map(|mut f| {
                             f.retain(|f| f.status == Status::Fail);

@@ -78,7 +78,8 @@ enum Cmd {
         #[arg(required = true)]
         urls: Vec<String>,
         /// SSH login of the server behind the addresses (user@host[:port]), to prove it is yours.
-        /// Not needed for this computer.
+        /// Not needed for this computer. Uses your key or agent; for a password login set
+        /// the RONDA_SSH_PASSWORD environment variable.
         #[arg(long)]
         ssh: Option<String>,
     },
@@ -217,6 +218,10 @@ fn notify(action: NotifyCmd) -> Result<()> {
 }
 
 fn main() -> Result<()> {
+    // Dipanggil ssh untuk meminta sandi; argumennya bukan perintah ronda.
+    if let Some(code) = ronda_checks::ownership::askpass() {
+        std::process::exit(code);
+    }
     let cli = Cli::parse();
     let json = cli.format == Format::Json;
     let store = || Store::open(&ronda_daemon::data_dir()).context("cannot open the store");
@@ -249,9 +254,11 @@ fn main() -> Result<()> {
         Cmd::Web { urls, ssh } => {
             let mut findings = Vec::new();
             let mut failed = Vec::new();
+            let password = std::env::var(ronda_checks::ownership::PASSWORD).ok();
             for url in urls {
-                let scanned = ronda_checks::ownership::verify(&url, ssh.as_deref())
-                    .and_then(|()| ronda_checks::webscan::scan(&url));
+                let scanned =
+                    ronda_checks::ownership::verify(&url, ssh.as_deref(), password.as_deref())
+                        .and_then(|()| ronda_checks::webscan::scan(&url));
                 match scanned {
                     Ok(f) => findings.extend(f),
                     Err(e) => failed.push(format!("{}: {}", clean(&url), clean(&e))),

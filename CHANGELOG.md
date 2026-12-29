@@ -1,5 +1,12 @@
 # Release notes
 
+## Unreleased
+
+- **Password login for the ownership check:** besides SSH keys, the desktop app accepts the server password (not stored),
+  and `ronda web` reads `RONDA_SSH_PASSWORD`. Scheduled scans still need a key.
+- **Your own VPN server:** `scripts/vpn-server.sh` turns a Linux VPS into a WireGuard VPN, with access per device. The
+  desktop **Network** menu prepares the setup command and lists public VPN options.
+
 ## 0.4.0
 
 - **Ad blocking:** `ronda dns block --ads`, and a switch in the new desktop **Network** menu (asks for administrator

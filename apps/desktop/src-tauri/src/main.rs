@@ -105,9 +105,13 @@ async fn ai_models(base: String) -> Result<Vec<String>, String> {
 
 /// Hanya permintaan GET ringan, setelah sasaran terbukti milik pengguna.
 #[tauri::command]
-async fn web_scan(target: String, ssh: Option<String>) -> Result<Vec<Finding>, String> {
+async fn web_scan(
+    target: String,
+    ssh: Option<String>,
+    password: Option<String>,
+) -> Result<Vec<Finding>, String> {
     blocking(move || {
-        ownership::verify(&target, ssh.as_deref())?;
+        ownership::verify(&target, ssh.as_deref(), password.as_deref())?;
         ronda_checks::webscan::scan(&target)
     })
     .await
@@ -125,9 +129,13 @@ async fn deps_check(dir: String) -> Result<deps::Report, String> {
 }
 
 #[tauri::command]
-async fn port_check(host: String, ssh: Option<String>) -> Result<Vec<vps::Port>, String> {
+async fn port_check(
+    host: String,
+    ssh: Option<String>,
+    password: Option<String>,
+) -> Result<Vec<vps::Port>, String> {
     blocking(move || {
-        ownership::verify(&host, ssh.as_deref())?;
+        ownership::verify(&host, ssh.as_deref(), password.as_deref())?;
         vps::check(&host)
     })
     .await
@@ -207,6 +215,9 @@ async fn ai_explain(base: String, model: String, id: String) -> Result<String, S
 }
 
 fn main() {
+    if let Some(code) = ownership::askpass() {
+        std::process::exit(code);
+    }
     // Dipanggil oleh aplikasi ini sendiri lewat UAC; tidak membuka jendela.
     if let Some(code) = std::env::args()
         .nth(1)

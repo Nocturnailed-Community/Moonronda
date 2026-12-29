@@ -1,5 +1,6 @@
 //! Bukti kepemilikan sebelum memindai: setiap alamat IP sasaran harus milik komputer ini,
-//! atau milik server yang bisa dimasuki pengguna lewat SSH (kunci atau agen SSH, tanpa sandi).
+//! atau milik server yang bisa dimasuki pengguna lewat SSH (kunci, agen SSH, atau sandi).
+//! Sandi tidak disimpan dan tidak masuk ke baris perintah: ssh memintanya kembali ke program ini.
 //! Ini pagar terhadap pemindaian situs orang lain, bukan jaminan kebal rekayasa: kodenya terbuka.
 
 use ronda_core::exec;
@@ -86,7 +87,34 @@ fn ssh_program() -> Option<PathBuf> {
     }
 }
 
-fn ssh(destination: &str, port: Option<u16>, extra: &[&str]) -> Result<String, String> {
+const ASKPASS: &str = "RONDA_ASKPASS";
+/// Dibaca CLI dari lingkungan pengguna, dan diteruskan ke ssh.
+pub const PASSWORD: &str = "RONDA_SSH_PASSWORD";
+
+/// Hanya pertanyaan sandi yang dijawab, bukan konfirmasi host key atau frasa sandi kunci.
+fn answer(prompt: &str, password: Option<String>) -> Option<String> {
+    password.filter(|_| prompt.to_ascii_lowercase().contains("password"))
+}
+
+/// Panggil paling awal di `main`: `Some(kode)` bila program ini sedang dipanggil ssh untuk sandi.
+pub fn askpass() -> Option<i32> {
+    std::env::var_os(ASKPASS)?;
+    let prompt = std::env::args().nth(1).unwrap_or_default();
+    Some(match answer(&prompt, std::env::var(PASSWORD).ok()) {
+        Some(password) => {
+            println!("{password}");
+            0
+        }
+        None => 1,
+    })
+}
+
+fn ssh(
+    destination: &str,
+    port: Option<u16>,
+    password: Option<&str>,
+    extra: &[&str],
+) -> Result<String, String> {
     let program = ssh_program().ok_or("ssh not found; install the OpenSSH client")?;
     let mut cmd = Command::new(program);
     if let Some(port) = port {
@@ -96,17 +124,29 @@ fn ssh(destination: &str, port: Option<u16>, extra: &[&str]) -> Result<String, S
     if extra == ["-G"] {
         cmd.arg("-G").arg(destination);
     } else {
-        cmd.args(["-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes"])
-            .args(["-o", "ConnectTimeout=10"])
-            .arg(destination)
-            .args(extra);
+        cmd.args(["-o", "StrictHostKeyChecking=yes", "-o", "ConnectTimeout=10"]);
+        if let Some(password) = password {
+            // Lewat perantara, sandi bisa terkirim ke mesin lain.
+            cmd.args(["-o", "ProxyJump=none", "-o", "ProxyCommand=none"])
+                .args(["-o", "NumberOfPasswordPrompts=1"])
+                .env(
+                    "SSH_ASKPASS",
+                    std::env::current_exe().map_err(|e| e.to_string())?,
+                )
+                .env("SSH_ASKPASS_REQUIRE", "force")
+                .env(ASKPASS, "1")
+                .env(PASSWORD, password);
+        } else {
+            cmd.args(["-o", "BatchMode=yes"]);
+        }
+        cmd.arg(destination).args(extra);
     }
     let out = exec::run_command(cmd, "ssh", Duration::from_secs(30))?;
     if out.code == 0 {
         Ok(out.stdout)
     } else {
         Err(format!(
-            "SSH to {destination} failed: {}. Log in once with `ssh {destination}` to accept the host key, and use a key, not a password.",
+            "SSH to {destination} failed: {}. Log in once with `ssh {destination}` to accept the host key, then check the key or password.",
             exec::first_line(&out.stderr)
         ))
     }
@@ -136,10 +176,10 @@ fn parse_addresses(output: &str) -> Vec<IpAddr> {
 /// Alamat yang terbukti milik server: antarmukanya, ditambah alamat yang dipakai SSH
 /// (VM awan di balik NAT tidak melihat IP publiknya sendiri). Lewat proxy, alamat itu
 /// bukan milik server sehingga tidak dihitung.
-fn server_addresses(login_text: &str) -> Result<Vec<IpAddr>, String> {
+fn server_addresses(login_text: &str, password: Option<&str>) -> Result<Vec<IpAddr>, String> {
     let (destination, port) = login(login_text)?;
-    let mut ips = parse_addresses(&ssh(destination, port, &[ADDRESSES])?);
-    let settings = ssh(destination, port, &["-G"])?;
+    let mut ips = parse_addresses(&ssh(destination, port, password, &[ADDRESSES])?);
+    let settings = ssh(destination, port, None, &["-G"])?;
     let value = |key: &str| {
         settings
             .lines()
@@ -162,7 +202,7 @@ fn unproven<'a>(target: &'a [IpAddr], server: &[IpAddr]) -> Vec<&'a IpAddr> {
 }
 
 /// `Ok` bila sasaran terbukti milik pengguna. `ssh` adalah `[user@]host[:port]` server itu.
-pub fn verify(target: &str, ssh: Option<&str>) -> Result<(), String> {
+pub fn verify(target: &str, ssh: Option<&str>, password: Option<&str>) -> Result<(), String> {
     let host = host_of(target)?;
     let ips = resolve(host)?;
     if unproven(&ips, &[]).is_empty() {
@@ -173,7 +213,7 @@ pub fn verify(target: &str, ssh: Option<&str>) -> Result<(), String> {
             "{host} is not this computer. Prove it is yours with the SSH login of its server (user@host)."
         ));
     };
-    let server = server_addresses(ssh)?;
+    let server = server_addresses(ssh, password.filter(|p| !p.is_empty()))?;
     let missing = unproven(&ips, &server);
     if missing.is_empty() {
         return Ok(());
@@ -241,9 +281,18 @@ mod tests {
     }
 
     #[test]
+    fn hanya_pertanyaan_sandi_yang_dijawab() {
+        let pw = || Some("rahasia".to_string());
+        assert_eq!(answer("root@vps's password: ", pw()), pw());
+        assert_eq!(answer("(root@vps) Password:", pw()), pw());
+        assert_eq!(answer("Enter passphrase for key 'id':", pw()), None);
+        assert_eq!(answer("Are you sure (yes/no)?", pw()), None);
+    }
+
+    #[test]
     fn komputer_sendiri_tanpa_ssh() {
-        assert!(verify("127.0.0.1:8080", None).is_ok());
-        assert!(verify("http://203.0.113.10", None).is_err());
-        assert!(verify("0.0.0.0", None).is_err());
+        assert!(verify("127.0.0.1:8080", None, None).is_ok());
+        assert!(verify("http://203.0.113.10", None, None).is_err());
+        assert!(verify("0.0.0.0", None, None).is_err());
     }
 }
