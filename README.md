@@ -43,6 +43,7 @@ Your data stays on your device or on your own Hub, with no telemetry. Moonronda 
 | **Secrets in code** | Finds private keys, cloud and API tokens, and hard-coded passwords; values are never shown in full. Works as a pre-commit hook or CI step | **Secrets in code**, `ronda secrets` |
 | **Project vulnerabilities** | Reads `Cargo.lock`, `package-lock.json`, and `requirements.txt` and asks OSV.dev about them, after you agree to send names and versions | **Vulnerabilities**, `ronda deps` |
 | **Network** | Block ads and malware domains system-wide; connect your Windows VPN profiles | **Network**, `ronda dns block --ads` |
+| **Watermark** | Marks ID card, document, and photo copies with their purpose and date, and blacks out sensitive parts, offline | **Watermark** |
 | **Web scan** | Passive OWASP-style checks of your own site | **Web scan**, `ronda web` |
 | **AI agents (MCP)** | Agents such as Claude Code read findings, inventory, and history, and can propose a fix for you to approve | `ronda mcp`, `ronda proposals` |
 
