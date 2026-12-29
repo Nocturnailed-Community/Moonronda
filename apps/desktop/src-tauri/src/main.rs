@@ -5,6 +5,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod ai;
+mod gambar;
 mod jaringan;
 mod kirim;
 mod vps;
@@ -13,6 +14,7 @@ use ronda_checks::{deps, ownership, secrets, support};
 use ronda_core::{Event, Finding, Item};
 use ronda_store::Store;
 use serde::Serialize;
+use tauri::Manager;
 
 #[derive(Serialize)]
 struct Overview {
@@ -197,6 +199,12 @@ async fn vpn_disconnect(name: String) -> Result<(), String> {
     blocking(move || jaringan::disconnect(&name)).await
 }
 
+#[tauri::command]
+async fn save_image(app: tauri::AppHandle, name: String, data: Vec<u8>) -> Result<String, String> {
+    let dir = app.path().download_dir().map_err(|e| e.to_string())?;
+    blocking(move || gambar::save(&dir, &name, &data).map(|p| p.display().to_string())).await
+}
+
 fn finding(id: &str) -> Result<ronda_core::Finding, String> {
     ronda_checks::find(id)
         .map(ronda_checks::run_check)
@@ -253,7 +261,8 @@ fn main() {
             network_state,
             ad_blocking,
             vpn_connect,
-            vpn_disconnect
+            vpn_disconnect,
+            save_image
         ])
         .run(tauri::generate_context!())
         .expect("failed to run Moonronda");

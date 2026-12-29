@@ -4,6 +4,7 @@ const topics = [
   ['What the statuses mean', 'Failed: needs attention. Unknown: could not be read, often because you are not an administrator. Passed only means that one check passed, not that the computer is safe.'],
   ['Integrity and history', 'The first integrity check saves the starting state. After that only changes are reported.'],
   ['Network', 'Turn ad and malware blocking on or off, and connect the VPN profiles you set up in Windows. Passwords are typed in the Windows dialog, not in this app.'],
+  ['Watermark', 'Add a purpose and date over a copy of your ID card, documents, or photos, and black out parts of it. Nothing is uploaded.'],
   ['Web scan', 'Enter a domain or IP and the SSH login of its server. The app confirms over SSH that the address is yours before scanning. This is a passive check, not a penetration test.'],
   ['Vulnerabilities', 'Choose a project folder, read its dependencies, then agree to send package names and versions to OSV.dev.'],
   ['Secrets in code', 'Run it before committing. From a terminal: ronda secrets <folder>.'],

@@ -1,5 +1,10 @@
 # Release notes
 
+## Unreleased
+
+- **Watermark:** a new desktop menu to mark copies of ID cards, documents, and photos with their purpose and date, black
+  out sensitive parts, and save without the original photo metadata. Images never leave the computer.
+
 ## 0.5.0
 
 - **Password login for the ownership check:** besides SSH keys, the desktop app accepts the server password (not stored),
