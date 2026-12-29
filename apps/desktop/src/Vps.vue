@@ -20,6 +20,8 @@ const kind = ref('vps')
 const login = ref('root')
 const host = ref('')
 const authorized = ref(false)
+// Sandi per server hanya di memori; daftar yang disimpan tidak memuatnya.
+const passwords = reactive({})
 const error = ref('')
 const copied = ref('')
 const ports = reactive({})
@@ -43,7 +45,7 @@ async function check(s) {
   busy[h] = true
   error.value = ''
   try {
-    ports[h] = (await call('port_check', { host: h, ssh: sshOf(s) })) ?? []
+    ports[h] = (await call('port_check', { host: h, ssh: sshOf(s), password: passwords[h] ?? '' })) ?? []
   } catch (e) {
     error.value = String(e)
   } finally {
@@ -76,16 +78,17 @@ const open = (h) => (ports[h] ?? []).filter((p) => p.open)
         <button :disabled="!host.trim()">Add</button>
       </form>
       <label class="check actions"><input v-model="authorized" type="checkbox" /> I am authorized to test these servers</label>
-      <p class="dim">Before a port check or web scan, the app logs in over SSH with your key or SSH agent to confirm the address is yours. Log in once in a terminal to accept the host key. No passwords or keys are stored.</p>
+      <p class="dim">Before a port check or web scan, the app logs in over SSH with your key, SSH agent, or password to confirm the address is yours. Log in once in a terminal to accept the host key. Passwords and keys are not stored.</p>
     </div>
     <p v-if="error" class="bad">{{ error }}</p>
     <p v-if="!servers.length" class="note">No servers yet.</p>
 
     <div v-for="(s, i) in servers" :key="s.host" class="tile">
       <label>{{ kindOf(s).name }} · {{ s.login ? `${s.login}@` : '' }}{{ s.host }}</label>
+      <input v-if="kindOf(s).ssh" v-model="passwords[s.host]" type="password" autocomplete="off" :aria-label="'SSH password for ' + s.host" placeholder="Password (empty: use your SSH key)" />
       <div>
         <button class="solid" :disabled="!authorized || !kindOf(s).ssh || busy[s.host]" @click="check(s)">{{ busy[s.host] ? 'Verifying and checking…' : 'Check ports' }}</button>
-        <button v-if="kindOf(s).ssh" @click="emit('web', s.host, sshOf(s))">Web scan</button>
+        <button v-if="kindOf(s).ssh" @click="emit('web', s.host, sshOf(s), passwords[s.host] ?? '')">Web scan</button>
         <button v-if="kindOf(s).ssh" @click="copy('pasang' + s.host, install(s))">{{ copied === 'pasang' + s.host ? 'Copied' : 'Copy install command' }}</button>
         <button v-if="kindOf(s).ssh" @click="copy('kunci' + s.host, lock)">{{ copied === 'kunci' + s.host ? 'Copied' : 'Copy WireGuard command' }}</button>
         <button @click="servers.splice(i, 1)">Remove</button>

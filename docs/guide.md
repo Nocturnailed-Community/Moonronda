@@ -157,3 +157,22 @@ In the cloud, also check the security group or firewall in your provider panel.
 | The desktop app does not open on Linux | Install WebKitGTK 4.1 |
 | Windows or macOS warns about an unknown program | Binaries are not signed yet; build from source yourself |
 | "Address already in use" | Find what uses the port with `ronda report` |
+
+## VPN: your own server, or a public one
+
+**Your own VPS (Linux, with `wireguard-tools`, `iptables`, and SSH).**
+
+1. Install the WireGuard app from [wireguard.com](https://www.wireguard.com/install/), choose *Add empty tunnel*, and copy
+   the public key.
+2. On the VPS: `sudo sh vpn-server.sh setup <public-key> <server-ip>`. Open UDP 51821 in the provider's firewall.
+3. Paste the printed lines into the tunnel, keeping your own `PrivateKey` line, then activate it.
+
+`add <public-key>` gives another device access, `remove <public-key>` takes it away, `uninstall` removes the server.
+The script is tested with network namespaces, not yet on a real VPS. All IPv4 traffic leaves from the VPS; IPv6 is
+blocked while connected.
+
+**Public VPN.** Without a VPS, use a provider you trust, such as [Proton VPN](https://protonvpn.com/free-vpn) (free plan)
+or [Cloudflare WARP](https://one.one.one.one/), from their official sites. Moonronda does not include one. The operator
+can see which sites you visit; avoid unknown free servers.
+
+Neither gives access to a campus or office network. For that, use the VPN profile their administrator gives you.

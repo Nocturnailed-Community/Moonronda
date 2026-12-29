@@ -56,6 +56,7 @@ Your data stays on your device or on your own Hub, with no telemetry. Moonronda 
 | **Hub** | A self-hosted dashboard for many devices; agents connect outbound only over mutual TLS. Flags vulnerable Linux packages, Windows builds, and macOS versions | `ronda-hub`, `ronda agent` |
 | **Hub for AI agents** | A read-only MCP server over all devices on the Hub | `ronda-hub mcp` |
 | **Many VPSs** | Installs and enrolls the agent on several servers over your own SSH | `scripts/add-vps.sh` |
+| **Your own VPN** | Turns your Linux VPS into a WireGuard VPN server, with access given or removed per device | **Network**, `scripts/vpn-server.sh` |
 | **WireGuard lock** | Makes SSH, panels, and databases reachable only through your WireGuard tunnel | `scripts/wg-protect.sh` |
 | **Extra tools** | Optional Lynis and OSV-Scanner adapters, off by default | `ronda tools` |
 
@@ -221,7 +222,8 @@ ronda web example.com 203.0.113.10:8080 --ssh root@203.0.113.10
 ```
 
 Before scanning, Moonronda proves the target is yours: every IP address of the domain must belong to this computer, or to
-the server you log in to with `--ssh` (your SSH key or agent; log in once first to accept the host key). Otherwise nothing
+the server you log in to with `--ssh` (your SSH key or agent, or a password in the `RONDA_SSH_PASSWORD` environment
+variable or the desktop app, never stored; log in once first to accept the host key). Otherwise nothing
 is sent to the target. A domain behind a CDN or load balancer cannot be proven this way; scan the server's own address.
 The desktop app asks for the same login, also before a port check.
 
