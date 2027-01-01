@@ -1,5 +1,8 @@
 //! Mesin bersama untuk `rondad` dan `ronda`: memilih kolektor OS, baseline, dan penjadwal.
 
+pub mod mcp;
+pub mod proposals;
+
 use anyhow::{anyhow, Result};
 use notify::{RecursiveMode, Watcher};
 use ronda_checks::alerts;

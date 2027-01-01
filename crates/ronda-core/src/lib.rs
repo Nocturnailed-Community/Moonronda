@@ -1,5 +1,6 @@
 //! Model bersama: temuan, event, inventaris, dan trait kolektor.
 
+pub mod brain;
 pub mod exec;
 pub mod mcp;
 pub mod report;

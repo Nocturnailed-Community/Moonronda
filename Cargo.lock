@@ -1092,6 +1092,7 @@ dependencies = [
  "ronda-macos",
  "ronda-store",
  "ronda-windows",
+ "serde",
  "serde_json",
  "windows-service",
 ]

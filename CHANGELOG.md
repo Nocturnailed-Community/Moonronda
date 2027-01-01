@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Second brain:** a new desktop menu for follow-ups (what you owe, wait for, or still have to decide), notes, meeting
+  notes, and drafts, kept as plain files in `Moonronda Brain` in your home folder. Nothing is sent for you.
+- **Chat:** ask an AI with your follow-ups, notes, and failed checks as context, through an API key, a local model, or
+  your installed Claude Code or Codex. You can see exactly what will be sent.
+- **Connect:** setup for VS Code, Antigravity, Claude Code, Codex, Claude Desktop, and other editors. The desktop app is
+  now an MCP server (`moonronda-desktop mcp`), and `ronda mcp` can read the second brain and add to it.
 - **Watermark:** a new desktop menu to mark copies of ID cards, documents, and photos with their purpose and date, black
   out sensitive parts, and save without the original photo metadata. Images never leave the computer.
 

@@ -2305,6 +2305,7 @@ dependencies = [
 name = "moonronda-desktop"
 version = "0.5.0"
 dependencies = [
+ "anyhow",
  "keyring",
  "ronda-checks",
  "ronda-core",
@@ -3209,6 +3210,7 @@ dependencies = [
  "ronda-macos",
  "ronda-store",
  "ronda-windows",
+ "serde",
  "serde_json",
  "windows-service",
 ]

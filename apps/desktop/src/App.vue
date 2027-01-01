@@ -11,10 +11,16 @@ import Rahasia from './Rahasia.vue'
 import Vps from './Vps.vue'
 import Jaringan from './Jaringan.vue'
 import Watermark from './Watermark.vue'
+import Brain from './Brain.vue'
+import Chat from './Chat.vue'
+import Connect from './Connect.vue'
 import banner from '../../../crates/ronda-hub/src/ronda.svg'
 
 const pages = [
   ['ringkasan', 'Overview', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
+  ['brain', 'Second brain', 'M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a2.500 2.500 0 0 0-3-1zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1'],
+  ['chat', 'Chat', 'M4 5h16v11H9l-5 4z'],
+  ['sambung', 'Connect', 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1'],
   ['integritas', 'Integrity', 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5'],
   ['inventaris', 'Inventory', 'M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10'],
   ['event', 'History', 'M3 12h4l3-8 4 16 3-8h4'],
@@ -429,6 +435,9 @@ async function copy(f) {
       </details>
     </section>
 
+    <Brain v-if="page === 'brain'" />
+    <Chat v-if="page === 'chat'" :findings="findings" />
+    <Connect v-if="page === 'sambung'" />
     <Watermark v-if="page === 'cap'" />
     <Jaringan v-if="page === 'jaringan'" />
     <Osv v-if="page === 'osv'" />
