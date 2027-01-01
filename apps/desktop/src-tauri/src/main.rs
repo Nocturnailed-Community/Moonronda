@@ -5,6 +5,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod ai;
+mod brain;
+mod chat;
 mod gambar;
 mod jaringan;
 mod kirim;
@@ -226,6 +228,15 @@ fn main() {
     if let Some(code) = ownership::askpass() {
         std::process::exit(code);
     }
+    // Dijalankan editor atau agen AI sebagai server MCP; tidak membuka jendela.
+    if std::env::args().nth(1).as_deref() == Some("mcp") {
+        let served = ronda_daemon::mcp::serve(
+            std::io::stdin().lock(),
+            std::io::stdout().lock(),
+            &ronda_daemon::mcp::Device,
+        );
+        std::process::exit(i32::from(served.is_err()));
+    }
     // Dipanggil oleh aplikasi ini sendiri lewat UAC; tidak membuka jendela.
     if let Some(code) = std::env::args()
         .nth(1)
@@ -262,7 +273,20 @@ fn main() {
             ad_blocking,
             vpn_connect,
             vpn_disconnect,
-            save_image
+            save_image,
+            brain::brain_info,
+            brain::brain_open,
+            brain::brain_list,
+            brain::brain_search,
+            brain::brain_read,
+            brain::brain_save,
+            brain::brain_create,
+            brain::followups,
+            brain::followup_add,
+            brain::followup_done,
+            brain::followup_remove,
+            brain::chat_providers,
+            brain::chat_send
         ])
         .run(tauri::generate_context!())
         .expect("failed to run Moonronda");

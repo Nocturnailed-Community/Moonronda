@@ -43,9 +43,11 @@ Your data stays on your device or on your own Hub, with no telemetry. Moonronda 
 | **Secrets in code** | Finds private keys, cloud and API tokens, and hard-coded passwords; values are never shown in full. Works as a pre-commit hook or CI step | **Secrets in code**, `ronda secrets` |
 | **Project vulnerabilities** | Reads `Cargo.lock`, `package-lock.json`, and `requirements.txt` and asks OSV.dev about them, after you agree to send names and versions | **Vulnerabilities**, `ronda deps` |
 | **Network** | Block ads and malware domains system-wide; connect your Windows VPN profiles | **Network**, `ronda dns block --ads` |
+| **Second brain** | Follow-ups, notes, meeting notes, and drafts as plain files on your computer | **Second brain** |
+| **Chat** | Ask an AI with your follow-ups, notes, and findings as context, using an API key, a local model, or your signed-in Claude Code or Codex | **Chat** |
 | **Watermark** | Marks ID card, document, and photo copies with their purpose and date, and blacks out sensitive parts, offline | **Watermark** |
 | **Web scan** | Passive OWASP-style checks of your own site | **Web scan**, `ronda web` |
-| **AI agents (MCP)** | Agents such as Claude Code read findings, inventory, and history, and can propose a fix for you to approve | `ronda mcp`, `ronda proposals` |
+| **AI agents and editors (MCP)** | VS Code, Antigravity, Claude Code, Codex, and others read findings and your second brain, add notes and follow-ups, and propose fixes | **Connect**, `ronda mcp`, `ronda proposals` |
 
 ### IT support and teams
 
@@ -289,6 +291,9 @@ npm run tauri build    # installer for the current OS
 
 ## AI agents (MCP)
 
+In the desktop app, the **Connect** menu gives the configuration for each editor and agent; the app itself is the server
+(`moonronda-desktop mcp`), so nothing else needs installing. With the command-line tool:
+
 ```sh
 claude mcp add --transport stdio moonronda -- ronda mcp
 ```
@@ -299,8 +304,10 @@ On a Hub, `ronda-hub mcp` answers for all devices. It opens no network port; fro
 claude mcp add --transport stdio moonronda-hub -- ssh root@hub ronda-hub --data /var/lib/moonronda-hub mcp
 ```
 
-Data the agent reads is sent to its model provider and is not redacted yet. No tool runs a fix or a command. `ronda mcp` can only record a
-proposal for a built-in fix; you review it with `ronda fix --proposed`, which shows the command and asks.
+Data the agent reads, including your notes, is sent to its model provider and is not redacted yet. No tool runs a fix or a command.
+`ronda mcp` can add new notes and follow-ups (never change or delete them) and record a proposal for a built-in fix; you review it with
+`ronda fix --proposed`, which shows the command and asks. The second brain is the folder `Moonronda Brain` in your home folder, or
+`MOONRONDA_BRAIN`.
 
 ## Not there yet (roadmap)
 

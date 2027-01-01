@@ -1,10 +1,8 @@
-mod mcp;
-mod proposals;
-
 use anyhow::{bail, Context, Result};
 use clap::{Parser, Subcommand, ValueEnum};
 use ronda_checks::alerts;
 use ronda_core::{Event, Finding, Item, Severity, Status};
+use ronda_daemon::{mcp, proposals};
 use ronda_ipc::{Request, Response};
 use ronda_store::Store;
 use std::io::Write;

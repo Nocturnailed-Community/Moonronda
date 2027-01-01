@@ -139,6 +139,17 @@ pub fn prompt(f: &Finding) -> String {
 }
 
 pub fn ask(base: &str, model: &str, question: &str) -> Result<String, String> {
+    complete(
+        base,
+        model,
+        vec![
+            json!({ "role": "system", "content": SYSTEM }),
+            json!({ "role": "user", "content": question }),
+        ],
+    )
+}
+
+pub fn complete(base: &str, model: &str, messages: Vec<Value>) -> Result<String, String> {
     let base = check_base(base)?;
     let mut request = agent().post(format!("{base}/chat/completions"));
     match key(&base)? {
@@ -149,13 +160,7 @@ pub fn ask(base: &str, model: &str, question: &str) -> Result<String, String> {
         None => {}
     }
     let body: Value = request
-        .send_json(json!({
-            "model": model,
-            "messages": [
-                { "role": "system", "content": SYSTEM },
-                { "role": "user", "content": question },
-            ],
-        }))
+        .send_json(json!({ "model": model, "messages": messages }))
         .map_err(explain_status)?
         .body_mut()
         .read_json()

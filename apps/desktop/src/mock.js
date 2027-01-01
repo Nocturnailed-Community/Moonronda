@@ -21,6 +21,17 @@ export default {
     { category: 'port', name: 'tcp 0.0.0.0:445', version: '' },
     { category: 'mcp', name: 'budi: moonronda (.claude.json)', version: 'ronda' },
   ],
+  brain_info: { folder: 'C:\\Users\\you\\Moonronda Brain', program: 'C:\\Program Files\\Moonronda\\moonronda-desktop.exe' },
+  followups: [
+    { id: 1, kind: 'owe', text: 'Send the server report', who: 'Sample client', due: '2026-01-15', done: false },
+    { id: 2, kind: 'waiting', text: 'Invoice approval', who: 'Finance', due: '', done: false },
+  ],
+  brain_list: [{ path: 'meetings/Sample kickoff.md', title: 'Sample kickoff', updated: now }],
+  brain_read: '# Sample kickoff\n\nDecided to close port 22 to the internet.',
+  brain_search: [{ path: 'meetings/Sample kickoff.md', line: 'Decided to close port 22 to the internet.' }],
+  brain_create: 'drafts/Sample.md',
+  chat_providers: ['claude'],
+  chat_send: 'Sample assistant answer.',
   network_state: {
     blocked: 0,
     windows: true,
